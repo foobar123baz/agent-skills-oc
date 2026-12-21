@@ -16,14 +16,16 @@ scope (for example: reconfigure only one agent, change models for specific
 roles, etc.), use them to choose the scope and pre-fill recommendations/options,
 and skip questions that are already unambiguously answered.
 
-Also take the setup language from `$ARGUMENTS` when possible:
-- if `$ARGUMENTS` explicitly names or describes a language (e.g. "русский",
-  "на русском", "English", "in German"), use that language and skip the Step 0
-  language question;
-- if `$ARGUMENTS` is clearly written in a natural language (e.g. Russian text),
-  infer and use that language and skip the question;
-- if no language can be determined from `$ARGUMENTS` (empty or only IDs/model
-  names), ask the Step 0 language question first.
+Language follows the prompt language by default: reply in the language of the
+user's message/arguments and switch when they switch. In prompt mode,
+`.opencode/plugins/language-state.ts` injects the saved language from
+`.as_task/language.json` as fallback for prompt-less commands (previous message
+language; English if no language is saved yet); when the current message/real
+arguments carry a language, call the `set_language` tool with the recognized
+language name so the plugin upserts the state. If `$ARGUMENTS`
+explicitly names a language (e.g. "русский", "на русском", "English", "in
+German"), save it as a custom language and use it; otherwise use the saved
+language from `settings.json` if present, or default to `"prompt"`.
 
 If arguments are ambiguous, ask a clarifying question via the `question` tool.
 Confirm proposed changes before applying.
@@ -37,10 +39,14 @@ Language is stored separately in `.opencode/.setup/settings.json`:
 
 ```json
 {
-  "language": "English",
+  "language": "prompt",
   "updated_at": "ISO timestamp"
 }
 ```
+
+`"prompt"` (or `"auto"`/missing/empty) means follow the language of the user's
+message/command arguments and switch whenever the user switches language. Any
+other value (e.g. `"English"`, `"Русский"`) is a custom fixed language.
 
 Agent answers are persisted in `.opencode/.setup/agents.json`:
 
@@ -100,28 +106,21 @@ A model value is `provider/model` or `provider/model#variant` (variant is the
 effort/thinking level such as `low`, `medium`, `high`, `max`), or `inherit`
 (no `model` field — inherits the parent/session model).
 
-## Step 0 — Setup language (optional if already saved)
+## Step 0 — Language (default: prompt language)
 
 Read `.opencode/.setup/settings.json` first (and migrate a legacy `language`
 field from `agents.json` if `settings.json` is missing).
 
-- If `$ARGUMENTS` explicitly specifies a language: use it, save/update
-  `.opencode/.setup/settings.json`, and do NOT ask.
-- Else if `settings.json` has a saved `language`: use it and do NOT ask.
-- Else ask via the `question` tool:
+- If `$ARGUMENTS` explicitly names or requests a language: use it as a custom
+  language, save/update `.opencode/.setup/settings.json`, and do NOT ask.
+- Else if `settings.json` has a saved `language`: use it (`"prompt"`/`"auto"`
+  follows the current user message language; any other value is fixed) and do
+  NOT ask.
+- Else: default to `"prompt"`, create `.opencode/.setup/` if needed and save
+  `{ "language": "prompt", "updated_at": "..." }` to `settings.json`. Do NOT
+  ask a language question by default.
 
-  - header: `Language (or type your own)`
-  - question: `Which language should I use for this setup? Choose English, or pick the free-form "Type your own answer" option and enter your language (e.g. Русский, Deutsch).`
-  - options:
-    - `English` — `Use English for all questions and summaries`
-  - Do NOT add a separate "Other language" option — the question tool adds the
-    free-form `Type your own answer` option automatically. If the free-form
-    answer is empty, ask again using the same question.
-  - After the answer, create `.opencode/.setup/` if needed and save
-    `{ "language": "<chosen>", "updated_at": "..." }` to
-    `.opencode/.setup/settings.json`.
-
-Use the chosen/saved language for all subsequent questions, option descriptions,
+Use the resolved language for all subsequent questions, option descriptions,
 summaries, and replies. Keep provider IDs, model IDs, agent IDs, and config keys
 unchanged.
 
@@ -187,7 +186,7 @@ If resuming from `models`/`apply`, keep saved `providers` and skip this stage.
 Otherwise:
 
 - If only **one** provider is available: don't ask; explicitly tell the user in
-  the chosen language that only one provider is available and that you will use
+  the resolved language that only one provider is available and that you will use
   it (show name/id).
 - If multiple providers are available: ask one `question` with `multiple: true`
   to choose one or more preferred providers. Include only available providers;
@@ -264,6 +263,6 @@ and continue.
    `python3 -m json.tool opencode.json >/dev/null`).
 7. Mark `steps.apply = true` in `.opencode/.setup/agents.json`, update
    `updated_at`, and save.
-8. Print a summary in the chosen setup language: config path, initial/resumed
+8. Print a summary in the resolved language: config path, initial/resumed
    mode, backup path if created, saved providers, and resulting model/effort
    (or `inherit`) for all active agents. Mention config reloads live (`/agents`).

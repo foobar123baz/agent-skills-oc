@@ -14,6 +14,7 @@ const DIS_CMDS = path.join(OC, '.disabled', 'commands');
 const AGENTS = path.join(OC, 'agents');
 const DIS_AGENTS = path.join(OC, '.disabled', 'agents');
 const FLOW_MD = path.join(OC, 'FLOW.md');
+const LANGUAGE_PLUGIN_FILE = path.join(OC, 'plugins', 'language-state.ts');
 const FLOW_JSON = path.join(SETUP, 'flow.json');
 const AGENTS_JSON = path.join(SETUP, 'agents.json');
 const SETTINGS_JSON = path.join(SETUP, 'settings.json');
@@ -191,6 +192,19 @@ function buildPlan() {
   }
   if (missingSetupConfigs.length > 0) {
     issues.push(`setup configs incomplete: missing ${missingSetupConfigs.join(', ')}`);
+  }
+  if (exists(SETTINGS_JSON)) {
+    try {
+      const settingsState = readJson(SETTINGS_JSON);
+      if (settingsState.language !== undefined && typeof settingsState.language !== 'string') {
+        issues.push('.opencode/.setup/settings.json language must be a string (use "prompt" to follow the user message language)');
+      }
+    } catch (e) {
+      issues.push(`cannot parse .opencode/.setup/settings.json: ${e.message}`);
+    }
+  }
+  if (!exists(LANGUAGE_PLUGIN_FILE)) {
+    issues.push('.opencode/plugins/language-state.ts is missing — prompt-mode language state will not work');
   }
   let flow;
   try { flow = readJson(FLOW_JSON); }

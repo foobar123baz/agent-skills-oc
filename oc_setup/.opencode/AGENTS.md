@@ -1,5 +1,15 @@
 # OpenCode Agent Rules
 
+## Communication Language
+
+- Reply in the language of the user's message and command arguments — not the language of command, skill, or agent files (they are English by default). A Russian request or Russian arguments to an English command template must get a Russian reply from the first message.
+- If the user switches language mid-conversation, switch immediately.
+- `.opencode/.setup/settings.json` may configure a custom `language`: `"prompt"` (or `"auto"`/missing/empty) means follow the current user message language; any other value (e.g. `"Русский"`, `"English"`) is a fixed configured language unless the user explicitly asks to switch or change it.
+- In prompt mode (`"prompt"`/`"auto"`/missing/empty), `.opencode/plugins/language-state.ts` stores language state in `.as_task/language.json` (`{"language": "<language name>", "updated_at": "<ISO timestamp>"}`) and injects the saved language into model context. Use the injected saved language when the current user prompt or real command arguments contain no language (e.g. `/plan` without arguments — the previous message language).
+- When the current user message or real command arguments carry a language (not the English command template itself), reply in that language and call the `set_language` tool with that recognized language name; the plugin upserts `.as_task/language.json`. Call the tool whenever the language differs from the injected/saved one or when none is saved yet — including an explicit user request to reply in another language — before replying in the new language. In Code Mode call it via the `execute` tool: `return await tools.set_language({ language: "<language name>" })` (if needed, look up its signature first). Do not read or edit `.as_task/language.json` directly. If there is no prompt/arguments language, keep using the injected saved language; if no language is saved yet, the plugin injects English as the default. Only the main agent calls `set_language`; subagents never modify language state. In fixed-language mode ignore `.as_task/language.json` and always use the configured custom language.
+- Localize prose, questions, option descriptions, and summaries; keep file paths, commands, code, skill/agent IDs, and config keys unchanged. Subagents follow the response language requested by the delegating prompt/user and must report in the user-facing language; they never call `set_language` or modify language state.
+
+
 ## Workflow Commands
 
 - Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden). `/setup-agents` is hidden until `/setup-flow` completes apply, then becomes available to configure models for the active agents. `/archive` is always available (not gated by setup and not hidden by `/hide-setup`).
@@ -7,7 +17,7 @@
 
 ## Active Task Storage & Archive
 
-- Active task artifacts live in `.as_task/`: `.as_task/SPEC.md` (or delta `.as_task/SPEC-*.md` / `.as_task/spec/...`), `.as_task/plan.md`, `.as_task/todo.md`, and optional `.as_task/STATUS.md`.
+- Active task artifacts live in `.as_task/`: `.as_task/SPEC.md` (or delta `.as_task/SPEC-*.md` / `.as_task/spec/...`), `.as_task/plan.md`, `.as_task/todo.md`, and optional `.as_task/STATUS.md`. `.as_task/language.json` is prompt-mode language state (previous message language), not an active task artifact; `/archive` leaves it in place.
 - When `/spec` starts and `.as_task/` already contains an active spec or plan, ask the user via the `question` tool whether to **archive** the current task (run `/archive` / `.opencode/scripts/archive-task.sh`) or **continue in the current spec**; do not overwrite active files before the user chooses.
 - `/archive` moves all active `.as_task/` artifacts into the archive root configured in `.opencode/FLOW.md` `## Archive` (defaults: `dir: .as_archive`, `format: <dt>_<short_description>`, `dt: created`, `dt_format: %Y-%m-%d`; `dt` can be `modified`, `now`, `none`, or a literal date; `format` can omit `<dt>` or use `--no-dt`). `<short_description>`/`<sd>` is a short 2-4 word slug (clamped to 4 words); if omitted it is derived from the spec title.
 

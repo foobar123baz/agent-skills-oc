@@ -9,9 +9,11 @@ User arguments (may be empty): $ARGUMENTS
 Interpret `$ARGUMENTS` as inline preferences (roles, groups, skills, build mode,
 run mode, commit policy, commit_tests, format, language, archive dir/format/dt).
 Use them to pre-fill answers and skip
-questions that are already unambiguous. For language: if `$ARGUMENTS` names or
-clearly uses a language, use it and update saved language; otherwise use the
-saved language if present; if no language is saved, ask Step 0 first.
+questions that are already unambiguous. For language: default to the prompt
+language (follow the language of the user's message/arguments and switch when
+they switch). If `$ARGUMENTS` explicitly names a language, save that as a custom
+language; otherwise use the saved language from `settings.json` if present, or
+default to `"prompt"`.
 If arguments are ambiguous, ask a clarifying question via `question`.
 
 ### Parsing role/group arguments
@@ -58,10 +60,14 @@ Language is stored separately in `.opencode/.setup/settings.json`:
 
 ```json
 {
-  "language": "English",
+  "language": "prompt",
   "updated_at": "ISO timestamp"
 }
 ```
+
+`"prompt"` (or `"auto"`/missing/empty) means follow the language of the user's
+message/command arguments and switch whenever the user switches language. Any
+other value (e.g. `"English"`, `"Русский"`) is a custom fixed language.
 
 Workflow answers are persisted in `.opencode/.setup/flow.json`:
 
@@ -155,26 +161,47 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
 - Primary setup is considered completed when `flow.json` has
   `steps.apply === true` (and `.opencode/FLOW.md` exists).
 
-## Step 0 — Setup language (optional if already saved)
+## Step 0 — Language (default: prompt language)
 
-- If `$ARGUMENTS` explicitly specifies a language: use it and save/update
-  `.opencode/.setup/settings.json`; do NOT ask.
-- Else if `.opencode/.setup/settings.json` has a saved `language` (or a legacy
-  `language` from `flow.json` migrated to it): use it and do NOT ask.
-- Else ask the very first question via `question`:
+Language behavior:
 
-  - header: `Language (or type your own)`
-  - question: `Which language should I use for this setup? Choose English, or pick the free-form "Type your own answer" option and enter your language (e.g. Русский, Deutsch).`
-  - options:
-    - `English` — `Use English for all questions and summaries`
-  - Do NOT add a separate "Other language" option — the question tool adds the
-    free-form `Type your own answer` option automatically. If the free-form
-    answer is empty, ask again using the same question.
-  - After the answer, create `.opencode/.setup/` if needed and save
-    `{ "language": "<chosen>", "updated_at": "..." }` to `settings.json`.
+- Default `"prompt"`: reply in the language of the user's message/command
+  arguments and switch whenever the user switches language. Do not infer the
+  response language from the English command/template text. Language state is
+  managed by `.opencode/plugins/language-state.ts` in `.as_task/language.json`:
+  OpenCode injects the saved language into model context for prompt-less
+  commands (e.g. `/spec` or `/plan` without arguments — previous message
+  language; English if no language is saved yet), and agents call the
+  `set_language` tool with the recognized language when the current message or
+  real arguments carry one (the plugin upserts the file).
+- Custom value (e.g. `"English"`, `"Русский"`): use that fixed language for
+  setup questions, option descriptions, summaries, and replies unless the user
+  explicitly asks to switch or change it; ignore `.as_task/language.json`.
 
-Use the chosen/saved language for questions, option descriptions, summaries, and
-replies. Keep file paths, skill IDs, agent IDs, and config keys unchanged.
+Read `.opencode/.setup/settings.json` (migrate a legacy `language` from
+`flow.json` if missing):
+
+- If `$ARGUMENTS` explicitly names or requests a language: use that as a custom
+  language, save/update `.opencode/.setup/settings.json`, and do NOT ask.
+- Else if `settings.json` has a saved `language`: use it (`"prompt"`/`"auto"`
+  follows the current user message language; any other value is fixed) and do
+  NOT ask.
+- Else: default to `"prompt"`, create `.opencode/.setup/` if needed and save
+  `{ "language": "prompt", "updated_at": "..." }` to `settings.json`. Do NOT
+  ask a language question by default.
+
+To change the language later, `Reconfigure something separately → Language` asks
+via `question`:
+
+- `Prompt language (Recommended)` — `Follow the language of my messages and switch when I switch`
+- `English` — `Use English for setup communication`
+- Custom languages are entered through the automatic free-form
+  `Type your own answer` option; do not add a separate "Other language" option.
+
+Save `{ "language": "<prompt | chosen custom language>", "updated_at": "..." }`
+to `settings.json`. Use the resolved language for questions, option
+descriptions, summaries, and replies. Keep file paths, commands, skill/agent
+IDs, and config keys unchanged.
 
 ## Step 1 — Load state, show what is configured, and choose the menu
 
@@ -238,7 +265,7 @@ menu until the user chooses `Done` or dismisses/cancels:
      show any warning, then return to this configured menu loop (show updated
      summary). Repeat until `Done`/cancel.
    - Category mapping:
-     - `Language` → ask the Step 0 language question again, save `settings.json`;
+     - `Language` → ask via `question` for `Prompt language (Recommended)` / `English` / free-form custom language, save `settings.json` using the same rules as Step 0;
      - `Roles` → Step 2, update roles in state and FLOW.md; sync the `/webperf`
        companion assets based on the updated roles (see "Companion assets" in
        Step 3); leave skills as-is (user can separately adjust skills afterwards);
@@ -274,7 +301,7 @@ Initial setup: run Steps 2–7 in order, print summary, and finish.
 
 Ask one group question with `multiple: true`:
 
-- header: `Представьтесь` (localize to the setup language; in English: `Introduce yourself`)
+- header: `Представьтесь` (localize to the resolved language; in English: `Introduce yourself`)
 - question: `К какой группе относитесь? Можно выбрать несколько. От выбора группы зависит подбор скиллов.` (localize; in English: `Which group do you belong to? You can select several. Your group choice determines the skill set.`)
 - options (only these four groups):
 
@@ -623,6 +650,7 @@ above.
 Save `commands.enabled`, `commands.disabled`; set `steps.commands = true`; save
 `.opencode/.setup/flow.json`.
 
+
 ## Step 6 — Stage `commit`
 
 Ask via `question` for the policy:
@@ -731,9 +759,9 @@ later stage.
    `.opencode/.setup/flow.json`.
 6. Run `node .opencode/scripts/setup-state.js check` (same as `/setup-check`)
    and include any inconsistency warning in the summary.
-7. Print a summary in the chosen setup language: roles, active/disabled skills,
-   build mode/run mode, enabled/disabled commands, archive directory/format/dt,
-   commit policy/format/granularity/pre-commit checks/commit_tests,
+7. Print a summary in the resolved language: roles, active/disabled skills,
+   build mode/run mode, enabled/disabled commands, archive
+   directory/format/dt, commit policy/format/granularity/pre-commit checks/commit_tests,
    changed file paths, backup path if any. Tell the user to run `/setup-agents`
    next if `agents.json` is not applied yet. Mention config reloads live.
 

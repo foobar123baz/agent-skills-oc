@@ -243,7 +243,12 @@ if [[ ! -d "$ACTIVE" ]]; then
 fi
 
 shopt -s nullglob
-entries=("$ACTIVE"/*)
+entries=()
+for entry in "$ACTIVE"/*; do
+  [[ -e "$entry" ]] || continue
+  [[ "$(basename "$entry")" == "language.json" ]] && continue
+  entries+=("$entry")
+done
 if [[ ${#entries[@]} -eq 0 ]]; then
   echo "ARCHIVE_ERROR: .as_task/ has no active spec or plan to archive" >&2
   exit 1

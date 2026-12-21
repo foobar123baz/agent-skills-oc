@@ -30,7 +30,7 @@ Spawn the `web-performance-auditor` subagent via the `subagent` tool. Pass it ex
 - The target URL or page name when known
 - A note on which mode you expect (Quick or Deep), so the agent surfaces missing inputs if Deep was intended
 
-The subagent returns a scorecard (only populated with sourced values), a ranked list of findings, positive observations, and proactive recommendations.
+Pass the user's response language (the language of their message/arguments, custom configured language, or in prompt mode the saved language from `.as_task/language.json` for prompt-less commands) to the subagent and ask it to report in that language. The subagent returns a scorecard (only populated with sourced values), a ranked list of findings, positive observations, and proactive recommendations.
 
 ## Output
 

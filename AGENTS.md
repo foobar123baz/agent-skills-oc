@@ -2,13 +2,15 @@
 
 This file is for AI agents working with this repository/kit. For the human-facing overview and usage guide, see [`README.md`](README.md). The rules file installed into target projects is `oc_setup/.opencode/AGENTS.md` (copied to `.opencode/AGENTS.md`).
 
+Communicate with the user in the language of their message/command arguments (not English just because these docs are English); switch immediately if they switch. If the target project's `.opencode/.setup/settings.json` has a custom `language` value (not `prompt`/`auto`/empty), use it unless the user asks to switch. In prompt mode, `.opencode/plugins/language-state.ts` injects the saved language from `.as_task/language.json` into context and provides a `set_language` tool (the model reports the recognized language from the current message/real arguments; the plugin upserts the file); prompt-less commands (e.g. `/spec` or `/plan`) fall back to the saved previous-message language, or English when no language is saved yet.
+
 ## Helping a user configure a target repository
 
 Follow this order and ask the user before making changes that overwrite their project files.
 
 1. **Make sure the kit is installed.**
    - The only distributable target is `oc_setup/.opencode/`; copy it to `<target>/.opencode/`.
-   - Target project should then have `.opencode/scripts/setup-state.js`, `.opencode/commands/setup-flow.md`, `.opencode/AGENTS.md`, etc.
+   - Target project should then have `.opencode/scripts/setup-state.js`, `.opencode/commands/setup-flow.md`, `.opencode/plugins/language-state.ts`, `.opencode/AGENTS.md`, etc.
    - If the kit is missing, copy `oc_setup/.opencode/` into `<target>/.opencode/`. Preserve unrelated files if `.opencode/` already exists.
    - Do not copy unrelated local test/scratch directories or other project folders — only the kit directory.
 

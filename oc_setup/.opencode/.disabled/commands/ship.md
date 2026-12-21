@@ -19,7 +19,7 @@ Spawn three subagents via the `subagent` tool. **Issue all three calls in a sing
 2. **`security-auditor`** — Run a vulnerability and threat-model pass. Check OWASP Top 10, secrets handling, auth/authz, dependency CVEs. Output the standard audit report.
 3. **`test-engineer`** — Analyze test coverage for the change. Identify gaps in happy path, edge cases, error paths, and concurrency scenarios. Output the standard coverage analysis.
 
-Each subagent gets its own fresh context and returns only its report to this main session.
+Each subagent gets its own fresh context and returns only its report to this main session. Pass the user's response language (the language of their message/arguments, custom configured language, or in prompt mode the saved language from `.as_task/language.json` for prompt-less commands) to each subagent and ask them to report in that language.
 
 ## Phase B — Merge in main context
 

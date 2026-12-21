@@ -48,9 +48,9 @@ Open the project in OpenCode and run:
 /setup-flow
 ```
 
-`/setup-flow` asks for your language, roles, skills, build workflow/run mode, workflow commands, archive directory/format/date settings, and commit policy. It writes:
+`/setup-flow` asks for roles, skills, build workflow/run mode, workflow commands, archive directory/format/date settings, and commit policy. Communication language defaults to the language of your messages (`prompt`) and can be set to a custom language in the flow. In prompt mode, `.opencode/plugins/language-state.ts` injects the saved language into model context as a fallback for prompt-less commands such as `/spec` or `/plan` (previous message language instead of the English command template; English when no language is saved yet), and exposes a `set_language` tool: the model only reports the language it recognized from the current message/real arguments, and the plugin upserts `.as_task/language.json`. The file is kept when `/archive` rotates task artifacts. It writes:
 
-- `.opencode/.setup/settings.json` — language
+- `.opencode/.setup/settings.json` — language (`prompt` by default = follow your messages and switch when you switch; or a custom language)
 - `.opencode/.setup/flow.json` — roles, skills, build, commands, archive, commit settings
 - `.opencode/FLOW.md` — the human-readable flow/config file (including `## Archive` defaults)
 
@@ -155,6 +155,7 @@ oc_setup/.opencode/        # the distributable OpenCode kit
   skills/.disabled/        # 18 optional skills
   .disabled/agents/        # optional specialist agents
   references/              # shared checklists/references synced into skills
+  plugins/                 # language-state.ts (language state + set_language tool)
   scripts/                 # setup-status, setup-state, toggle, reference sync
   AGENTS.md                # rules loaded in projects using the kit
 README.md                  # this human guide

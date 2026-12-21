@@ -264,6 +264,15 @@ When delegating to either subagent:
 ```
 Implement task T<N> from the plan. Follow AGENTS.md rules exactly.
 
+## Language
+Reply in the user's language (the language of the user's request/arguments,
+configured custom language from `.opencode/.setup/settings.json`, or in prompt
+mode the saved language from `.as_task/language.json` when the user provided no
+prompt/arguments language), not English just because this prompt is English.
+Do not call `set_language` or modify `.as_task/language.json` (only the main
+agent updates language state). Keep paths, commands, code, IDs, and config
+keys unchanged.
+
 ## Task
 <paste full task section from todo.md: acceptance criteria + verification>
 

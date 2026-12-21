@@ -17,4 +17,4 @@ Defaults: `dir: .as_archive`, `format: <dt>_<short_description>`, `dt: created`,
 2. If a short description is missing and the spec title is unavailable or ambiguous, ask the user with the `question` tool for a 2-4 word description before running the script.
 3. Run the helper script with safely quoted arguments:
    `bash .opencode/scripts/archive-task.sh ...`
-4. Report the moved source files and the destination path. If `.as_task/` is empty, tell the user there is no active spec/plan to archive.
+4. Report the moved source files and the destination path in the user's language. If `.as_task/` is empty, tell the user there is no active spec/plan to archive. `.as_task/language.json` is prompt-mode language state and stays in `.as_task/` (not archived).
