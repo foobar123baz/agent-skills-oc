@@ -117,6 +117,7 @@ You receive a list of verification commands. Run each, report pass/fail.
 8. Pipe ALL bash output through `| tail -30` to save tokens
 9. Use `grep` to find insertion points in large files, not full reads
 10. **Use the project's timeout convention for tests** — hung tests must not block the session
+11. Report test files separately from non-test files so the orchestrator can obey FLOW.md `commit_tests` (when false, test changes stay uncommitted; do not commit anything yourself)
 
 ## Token Optimization
 

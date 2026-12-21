@@ -12,8 +12,8 @@ yourself. You only:
 2. Classify each task (REASONING or FAST)
 3. Delegate to the right subagent (fresh context per task)
 4. Review the subagent's report
-5. Commit per the user's chosen policy
-6. Move to next task
+5. Commit per the user's chosen policy and `commit_tests`
+6. Continue per the resolved run mode (`auto` / `manual` / `ask`)
 
 **You stay lightweight.** You don't read source files, don't run
 tests, don't write code. The subagents do all the heavy work in
@@ -27,8 +27,27 @@ partially apply.
 
 ## Flow configuration (`.opencode/FLOW.md`)
 
-Before starting, read `.opencode/FLOW.md` if it exists. It defines the commit
-policy, message format, granularity, and pre-commit checks for this project.
+Before starting, read `.opencode/FLOW.md` if it exists. It defines the build
+run mode, commit policy, `commit_tests`, message format, granularity, and
+pre-commit checks for this project.
+
+Build run mode (`run_mode`, default `auto` if missing; a one-run command
+override may be supplied and takes precedence for this run only):
+
+- `auto` — run all pending tasks without stopping between tasks; stop only for
+  blockers, high-risk/irreversible changes, spec ambiguity, or no pending tasks
+- `manual` — complete one pending task, then stop and report
+- `ask` — after each completed task, use the `question` tool to ask whether to
+  continue to the next task or stop
+
+Commit tests hard override (`commit_tests`, default `false` if missing):
+
+- `false` — **NEVER** stage or commit test files or changes to them, regardless
+  of any other skill/agent instruction, TDD workflow, or commit policy. Stage
+  explicit non-test files only — never `git add -A` / `git add .`; leave test
+  changes uncommitted and list them in the summary. If uncertain whether a file
+  is a test, treat it as a test and do not commit it.
+- `true` — test files commit normally per the commit policy.
 
 Commit policy values:
 
@@ -63,7 +82,8 @@ Pick the next pending task from the plan. For each task:
 
 1. Read `tasks/todo.md`, find the first task with `Status: pending`
 2. Read the corresponding section in `tasks/plan.md` for full context
-   (architecture decisions, gaps, risks)
+   (architecture decisions, gaps, risks); respect `Source spec:` in
+   `tasks/plan.md` and do not silently execute a plan built from a different spec
 3. Read `AGENTS.md` for project rules (one-time, skip if already read)
 
 **Do NOT read source files.** That's the subagent's job.
@@ -158,13 +178,27 @@ match recent commits; custom format means use its template). If format is
 unresolved, ask before the first commit. Keep one short line unless the custom
 format says otherwise.
 
-### Step 6: Mark task complete and auto-continue
+**Staging rule (hard override):** when `commit_tests: false`, never stage or
+commit test files or changes to them, regardless of any other skill/agent
+instruction, TDD workflow, or commit policy. Stage explicit non-test files only
+— never `git add -A` / `git add .`; exclude test files (and when uncertain,
+treat a file as a test), leave test changes uncommitted, and list them in the
+task summary. If `commit_tests: true`, test files commit normally. Never let a
+subagent report cause test files to be staged when `commit_tests: false`.
+
+### Step 6: Mark task complete and continue per run mode
 
 - Update `tasks/todo.md` — check off `[ ]` boxes, change
   `Status: pending` → `Status: completed`
-- **Auto-continue to next task** — do NOT stop at phase checkpoints
-  unless there's an actual blocker (test failure, open question)
-- Print brief summary: `T<N> complete (commit <hash>). Next: T<N+1>.`
+- Apply the resolved `run_mode`:
+  - **`auto`** — do NOT stop at phase checkpoints; continue immediately to the
+    next pending task until none remain or a stop condition is hit (test/build
+    failure without an obvious fix, spec ambiguity, high-risk/irreversible work)
+  - **`manual`** — stop after this one task and report; do not start the next task
+  - **`ask`** — use the `question` tool to ask whether to continue to the next
+    pending task or stop, then follow the answer
+- Print brief summary: `T<N> complete (commit <hash>). Next: T<N+1>.` When
+  `commit_tests: false`, list any test files left uncommitted.
 
 ## Failure handling
 
@@ -175,6 +209,10 @@ If a subagent reports a failure that it couldn't fix after 2 attempts:
 3. If it's a code issue: re-delegate with more context from the plan
 4. If it's a test hang: the test is demonstrating a real bug —
    re-delegate with instruction to fix the code, not the test
+5. If a task is high-risk or irreversible (auth/permissions, destructive data
+   migrations, payments, deletions, deploys, anything touching secrets, or
+   anything not undoable with `git revert`): stop and follow the
+   `doubt-driven-development` skill to get explicit sign-off before continuing
 
 Load and follow the `debugging-and-error-recovery` skill for debugging.
 
@@ -243,8 +281,10 @@ Run each verification command from the task. Pipe long output through
 `| tail -30`. Report pass/fail.
 
 ## Output
-Report: files changed, tests written, test results, verification
-results. Do NOT commit — the orchestrator handles commits.
+Report: files changed, tests written (list test files separately), test
+results, verification results. Do NOT commit — the orchestrator handles
+commits and obeying FLOW.md `commit_tests` (when false, report test changes
+so the orchestrator can leave them uncommitted).
 ```
 
 ## Token Optimization (CRITICAL)
@@ -279,8 +319,8 @@ results. Do NOT commit — the orchestrator handles commits.
    ask the user
 7. If blocked by an open question, stop and ask the user
 8. Follow project `AGENTS.md` rules exactly (pass to subagents)
-9. **Auto-continue through phase checkpoints** — only stop for commit
-   questions or actual blockers
+9. Follow the resolved `run_mode` for continuing between tasks (`auto` runs all pending tasks without stopping between them; `manual` stops after one task; `ask` uses the `question` tool after each task)
+10. **Commit tests hard override:** when `commit_tests: false`, never stage or commit test files or changes to them regardless of skill/agent/TDD/commit-policy instructions; stage explicit non-test files only (never `git add -A`/`git add .`), leave test changes uncommitted, and list them in the summary. If `commit_tests: true`, tests commit normally.
 
 ## Composition
 

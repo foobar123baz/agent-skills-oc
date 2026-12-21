@@ -107,6 +107,7 @@ edge cases handled>
 10. **Use the project's timeout convention for tests** — hung tests must not block the session
 11. **Verify safety constraints explicitly** — if the task says "NEVER
     do X", grep the code to confirm X doesn't happen
+12. Report test files separately from non-test files so the orchestrator can obey FLOW.md `commit_tests` (when false, test changes stay uncommitted; do not commit anything yourself)
 
 ## Token Optimization
 
