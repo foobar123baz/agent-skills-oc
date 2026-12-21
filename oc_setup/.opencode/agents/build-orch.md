@@ -211,8 +211,9 @@ If a subagent reports a failure that it couldn't fix after 2 attempts:
    re-delegate with instruction to fix the code, not the test
 5. If a task is high-risk or irreversible (auth/permissions, destructive data
    migrations, payments, deletions, deploys, anything touching secrets, or
-   anything not undoable with `git revert`): stop and follow the
-   `doubt-driven-development` skill to get explicit sign-off before continuing
+   anything not undoable with `git revert`): stop and get explicit sign-off
+   before continuing; if the `doubt-driven-development` skill is enabled in
+   `.opencode/skills/`, load and follow it first
 
 Load and follow the `debugging-and-error-recovery` skill for debugging.
 
