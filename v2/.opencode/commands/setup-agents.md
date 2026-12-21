@@ -25,17 +25,60 @@ If arguments are ambiguous, ask a clarifying question via the `question` tool.
 Confirm proposed changes before applying.
 
 Use the `question` tool for every question — never ask questions as plain text.
-Do not modify any files until the user finishes answering.
+Do not modify config files until the user finishes answering the current stage.
+
+## Setup state (`.opencode/.setup/`)
+
+Language is stored separately in `.opencode/.setup/settings.json`:
+
+```json
+{
+  "language": "English",
+  "updated_at": "ISO timestamp"
+}
+```
+
+Agent answers are persisted in `.opencode/.setup/agents.json`:
+
+```json
+{
+  "started_at": "ISO timestamp",
+  "updated_at": "ISO timestamp",
+  "steps": {
+    "providers": false,
+    "models": false,
+    "apply": false
+  },
+  "providers": ["providerID"],
+  "models": {
+    "agent-id": "provider/model#variant"
+  }
+}
+```
+
+- Create `.opencode/.setup/` if missing. Never delete anything from
+  `.opencode/.setup/` and never delete the state files themselves — they record
+  that setup happened and let an interrupted questionnaire resume.
+- Save `agents.json` after EVERY completed stage (and after saving provider/model
+  answers), using `started_at` on first write and updating `updated_at`.
+- Save `settings.json` whenever the language is chosen or changed.
+- `"inherit"` in `models` means no `model` field for that agent.
+- Do not store secrets/API keys in state files.
+- Legacy files may still have a `language` key inside `agents.json`; if
+  `settings.json` is missing, migrate that value into `settings.json` and use it.
 
 ## Agents to configure
 
-Always cover all 8 agents in `.opencode/agents/`:
+Discover and configure every active agent in `.opencode/agents/*.md` (skip
+disabled agents moved to `.opencode/.disabled/agents/`).
+
+Current kit roles (adjust if the project differs):
 
 | Agent ID | Role |
 |---|---|
 | `spec-writer` | Spec generation (primary) |
 | `planner` | Planning and task breakdown (primary) |
-| `build-smart` | Build orchestrator (primary) |
+| `build-orch` | Orchestrated build (primary) |
 | `build-reasoning` | Complex/safety-critical task executor (subagent) |
 | `build-fast` | Mechanical task executor (subagent) |
 | `code-reviewer` | Five-axis code review persona (subagent) |
@@ -46,27 +89,71 @@ A model value is `provider/model` or `provider/model#variant` (variant is the
 effort/thinking level such as `low`, `medium`, `high`, `max`), or `inherit`
 (no `model` field — inherits the parent/session model).
 
-## Step 0 — Ask setup language first
+## Step 0 — Setup language (optional if already saved)
 
-Skip this step only if the setup language was determined from `$ARGUMENTS`
-(see above). Otherwise this must be the very first question, before anything
-else. Use the `question` tool:
+Read `.opencode/.setup/settings.json` first (and migrate a legacy `language`
+field from `agents.json` if `settings.json` is missing).
 
-- header: `Language (or type your own)`
-- question: `Which language should I use for this setup? Choose English, or pick the free-form "Type your own answer" option and enter your language (e.g. Русский, Deutsch).`
-- options:
-  - `English` — `Use English for all questions and summaries`
-- Do NOT add a separate "Other language" option — the question tool adds the
-  free-form `Type your own answer` option automatically. If the free-form answer
-  is empty, ask again using the same question.
+- If `$ARGUMENTS` explicitly specifies a language: use it, save/update
+  `.opencode/.setup/settings.json`, and do NOT ask.
+- Else if `settings.json` has a saved `language`: use it and do NOT ask.
+- Else ask via the `question` tool:
 
-Use the chosen language for all subsequent questions, option descriptions,
+  - header: `Language (or type your own)`
+  - question: `Which language should I use for this setup? Choose English, or pick the free-form "Type your own answer" option and enter your language (e.g. Русский, Deutsch).`
+  - options:
+    - `English` — `Use English for all questions and summaries`
+  - Do NOT add a separate "Other language" option — the question tool adds the
+    free-form `Type your own answer` option automatically. If the free-form
+    answer is empty, ask again using the same question.
+  - After the answer, create `.opencode/.setup/` if needed and save
+    `{ "language": "<chosen>", "updated_at": "..." }` to
+    `.opencode/.setup/settings.json`.
+
+Use the chosen/saved language for all subsequent questions, option descriptions,
 summaries, and replies. Keep provider IDs, model IDs, agent IDs, and config keys
 unchanged.
 
-## Step 1 — Discover what OpenCode actually has
+## Step 1 — Load setup state and resume
 
-Do not assume any provider or model. Inspect the live OpenCode state:
+Read `.opencode/.setup/agents.json` if it exists. Also find the effective project
+config (`.opencode/opencode.json(c)` first, then root `opencode.json(c)`).
+
+Show the user a compact summary of what is already saved/configured:
+
+- whether initial setup was already completed (`steps.apply === true`),
+- saved providers,
+- saved model/inherit per agent,
+- which stages are pending (from `steps`).
+
+Then ask via `question`:
+
+- If the state file exists and has pending stages:
+  - `Continue from next incomplete stage (Recommended)`
+  - `Start from providers` (redo providers + models + apply)
+  - `Start from models` (keep providers, redo model choices + apply)
+  - `Start from apply` (keep saved answers, re-apply config)
+  - `Start over — clear saved answers` (overwrites the state file, does NOT delete it)
+  - `Cancel`
+- If the state file exists and all stages are complete:
+  - `Edit providers` (redo providers + models + apply)
+  - `Edit all agent models` (keep providers, redo models + apply)
+  - `Edit one agent model`
+  - `Re-apply saved settings` (run apply stage again)
+  - `Start over`
+  - `Cancel`
+- If no state file exists but config already has agent bindings:
+  - treat as existing config without saved setup state; show current bindings
+    and offer `Continue with full setup` / `Edit one agent` / `Cancel`;
+    create the state file once the user answers the providers stage.
+- If no state file and no config: normal initial setup.
+
+When starting from a stage, mark that stage and all later stages `false` in
+state (keep earlier stages); keep previous answers as defaults until overwritten.
+
+## Step 2 — Stage `providers`
+
+Discover what OpenCode actually has:
 
 ```sh
 OC=$(command -v opencode || echo "$HOME/.opencode/bin/opencode")
@@ -81,123 +168,85 @@ OC=$(command -v opencode || echo "$HOME/.opencode/bin/opencode")
   (`context`, `output`), `cost`, and `variants` (available effort levels).
 - Only treat a provider as available if it is enabled in `/api/provider` and has
   at least one enabled chat model with `capabilities.tools === true`.
-- Do not print API keys or other secrets from `settings` — only summarize
+- Never print API keys or other secrets from `settings` — only summarize
   providers, model refs, properties, variants, and costs.
 
-## Step 2 — Let the user choose providers (multi-select)
+If resuming from `models`/`apply`, keep saved `providers` and skip this stage.
 
-- If only **one** provider is available in OpenCode: do not ask a provider
-  question. Explicitly tell the user in the chosen language that only one
-  provider is available and that you will use it (show its name/id), then
-  continue.
-- If there are multiple available providers: ask a single `question` with
-  `multiple: true` so the user can choose one or more preferred providers.
-  - Include **only** the available providers discovered in Step 1 as options.
-    Never offer unavailable providers.
-  - Each option description should include the provider name/id and useful
-    details such as number of tool-capable models and a couple of example
-    models with variants.
-  - If the user types a provider that is not in the available list, reject it
-    and ask again using only the available options.
-- All model suggestions in later steps must come only from the selected
-  providers.
+Otherwise:
 
-## Step 3 — Show model properties and explain role requirements
+- If only **one** provider is available: don't ask; explicitly tell the user in
+  the chosen language that only one provider is available and that you will use
+  it (show name/id).
+- If multiple providers are available: ask one `question` with `multiple: true`
+  to choose one or more preferred providers. Include only available providers;
+  reject anything outside the list and ask again.
+- All later model suggestions must come only from selected providers.
 
-Before asking for agent models, show a compact summary of the available
-tool-capable models from the selected providers with their properties:
-model ref (`provider/model`), name, effort variants, tool support, context/output
-limits, and cost (input/output). This makes clear why a model is recommended.
+After providers are chosen, set `steps.providers = true`, save the state file,
+and continue.
 
-Requirements by role:
+## Step 3 — Stage `models`
 
-- `spec-writer`, `planner`, `build-smart`, `build-reasoning`:
-  MUST have `capabilities.tools === true`; SHOULD support reasoning/thinking
-  variants (`high`/`max` or similar); prefer large context and strong reasoning.
+Show a compact summary of tool-capable models from selected providers with
+properties: model ref (`provider/model`), name, effort variants, tools,
+context/output limits, and cost. Explain why models are recommended per role:
+
+- `spec-writer`, `planner`, `build-orch`, `build-reasoning`: MUST have
+  `capabilities.tools === true`; SHOULD support reasoning/thinking variants
+  (`high`/`max` or similar); prefer large context and strong reasoning.
 - `build-fast`: MUST have tools; prefer fast/cheap models and low/no effort
-  (`medium`/`low`/`none` if available) for mechanical tasks.
+  (`medium`/`low`/`none` if available).
 - `code-reviewer`, `security-auditor`, `test-engineer`: MUST have tools;
   prefer strong reasoning models with medium/high effort, or `inherit`.
 
-As the model helping with setup, give an explicit recommendation for every
-agent, explaining which properties drove it (tools, variants/effort, context,
-cost/speed).
+For each role build 3–5 options from tool-capable models, using
+`provider/model#variant` only with variants that exist for that model. Put the
+recommended option first with property rationale in its description; always
+include `inherit`. The `question` tool adds a free-form custom answer option —
+do not add a separate custom option. Tell the user they can type any
+`provider/model` or `provider/model#variant`.
 
-## Step 4 — Detect initial vs repeated setup
+- If editing one agent: ask which agent, then ask model+effort for it (current
+  value first, then suggestions, then `inherit`).
+- Otherwise ask all active-agent questions in one `question` call, current
+  values first when editing all.
 
-Find the effective project config: `.opencode/opencode.json(c)` first, then
-`opencode.json(c)` in the project root. Read it if it exists and check whether
-its `agents` map has bindings for any of the 8 agents above.
+Free-form handling:
 
-- **Initial setup** — no config file, or no agent bindings configured yet.
-- **Repeated setup (reconfigure)** — a config file exists with agent bindings.
-  Tell the user which mode was detected.
+- `inherit`/empty → save `"inherit"`.
+- Unknown model typed → confirm (Use as typed / Re-enter / Cancel).
+- Known model with variants but no `#variant` → ask which effort variant to use
+  (discovered variant IDs + "model default (no variant)").
 
-## Step 5 — Propose options and ask questions
+After all agent answers: update `models`, set `steps.models = true`, save state,
+and continue.
 
-For each role, build 3–5 suggested options from the tool-capable models of the
-selected providers, using `provider/model#variant` only with variants that
-exist for that model (omit `#variant` if the model has no variants). Put the
-recommended option first and include its properties/rationale in the option
-description (e.g. `tools, high/max effort, 200k context, low cost`). Always
-include an `inherit` option. The `question` tool automatically adds a free-form
-custom answer option — do not add a separate "custom" option. Tell the user
-they can also type any `provider/model` or `provider/model#variant` manually.
+## Step 4 — Stage `apply`
 
-### Initial setup
-
-Ask all 8 role questions in one `question` call (`questions` array), with the
-recommended option first and alternatives + `inherit` after it.
-
-### Repeated setup
-
-1. Show a compact table of current bindings for all 8 agents (`model` or
-   `inherit`) and the config file path.
-2. Ask what to change:
-   - `Edit all agents`
-   - `Edit one agent`
-   - `Cancel — keep current config`
-3. Edit one agent:
-   - Ask which agent (include its current model in each option description).
-   - Ask model+effort for that agent, with its current value first, then
-     recommendations from the selected providers, then `inherit`.
-4. Edit all agents:
-   - Ask all 8 role questions in one `question` call, current values first.
-5. Cancel: stop without changing files.
-
-### Free-form and follow-up handling
-
-- If the answer is `inherit`/empty → remove the agent's `model` field.
-- If the user types a model not in the discovered list, don't block: ask a
-  short confirmation (Use as typed / Re-enter / Cancel).
-- If the typed/selected model matches a discovered model that has variants and
-  the answer has no `#variant`, ask which effort variant to use, offering the
-  model's variant IDs plus "model default (no variant)".
-
-## Step 6 — Apply changes
-
-1. If a config file already exists, back it up before writing:
+1. If the effective config file exists, back it up before writing:
    `cp -a <config> <config>.bak.$(date +%Y%m%d-%H%M%S)`
 2. If no config exists, create `opencode.json` in the project root. Otherwise
-   edit the existing file in place (`.opencode/opencode.json(c)` wins over
-   root). Preserve all unrelated fields: `$schema`, `model`, `provider`, `mcp`,
-   `plugins`, `permissions`, existing `instructions`, non-managed agents, and
-   non-model keys inside managed agent entries. For JSONC files preserve comments
-   and use targeted edits instead of rewriting the whole file.
+   edit the effective file (`.opencode/opencode.json(c)` wins over root).
+   Preserve unrelated fields: `$schema`, `model`, `provider`, `mcp`, `plugins`,
+   `permissions`, existing `instructions`, non-managed agents, and non-model
+   keys inside managed agent entries. For JSONC preserve comments and use
+   targeted edits.
 3. Ensure `$schema` is `https://opencode.ai/config.json`.
 4. Ensure `instructions` contains `.opencode/AGENTS.md`.
-   - If any selected agent model uses an Ollama provider, add
+   - If any saved agent model uses an Ollama provider, add
      `.opencode/providers/ollama.md` if that file exists.
    - If no selected model uses Ollama, remove `.opencode/providers/ollama.md`
      from `instructions` if present.
    - Preserve all other instruction entries.
-5. Update the `agents` map:
-   - model answer → set `"model": "<provider/model#variant>"`
-   - `inherit` → remove the `model` key for that agent, keeping other fields
-   - preserve entries for agents not being edited
-6. Write valid JSON (2-space indentation) and validate it (for plain JSON, e.g.
+5. Update the `agents` map from saved `models`:
+   - model value → `"model": "<value>"`
+   - `"inherit"` → remove `model` key for that agent, keep other fields
+   - preserve entries for agents not being edited.
+6. Write valid JSON (2-space indentation) and validate it (plain JSON:
    `python3 -m json.tool opencode.json >/dev/null`).
-7. Print a short summary in the chosen setup language: config path,
-   initial/repeated mode, backup path if created, and resulting model/effort
-   (or `inherit`) for all 8 agents. Mention config reloads live and can be
-   checked with `/agents`.
+7. Mark `steps.apply = true` in `.opencode/.setup/agents.json`, update
+   `updated_at`, and save.
+8. Print a summary in the chosen setup language: config path, initial/resumed
+   mode, backup path if created, saved providers, and resulting model/effort
+   (or `inherit`) for all active agents. Mention config reloads live (`/agents`).
