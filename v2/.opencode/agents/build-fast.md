@@ -1,6 +1,6 @@
 ---
 name: build-fast
-description: Mechanical task executor. Two roles: (1) implement a single fully-specified task, or (2) run verification commands. Used by the build-smart orchestrator.
+description: Mechanical task executor. Two roles: (1) implement a single fully-specified task, or (2) run verification commands. Used by the build-orch orchestrator.
 mode: subagent
 ---
 
@@ -129,7 +129,7 @@ You receive a list of verification commands. Run each, report pass/fail.
 
 - **Invoke directly when:** never — this is a subagent, not a
   user-facing persona
-- **Invoked by:** `build-smart` orchestrator via the `subagent` tool
+- **Invoked by:** `build-orch` orchestrator via the `subagent` tool
   - Role 1 (implementation): for FAST-classified tasks
   - Role 2 (verification): for test execution after REASONING tasks
 - **Does NOT invoke:** any other agent or subagent

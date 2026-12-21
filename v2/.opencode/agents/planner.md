@@ -26,7 +26,7 @@ agent builds the reflection in, so the plan is already gap-checked
 before the user sees it.
 
 Additionally, this agent **pre-classifies each task as REASONING or
-FAST** so the build-smart orchestrator can route tasks to the right
+FAST** so the build-orch orchestrator can route tasks to the right
 model without re-deriving the classification.
 
 ## Workflow
@@ -132,7 +132,7 @@ For EACH task, add a classification field:
 - [ ] ...
 ```
 
-#### Classification rules (same as build-smart orchestrator)
+#### Classification rules (same as build-orch orchestrator)
 
 **→ REASONING** if ANY signal present:
 - Phase labeled "critical safety path" or "safety"
@@ -189,15 +189,15 @@ Present to the user:
 - Phase 2: <name> (<count> tasks)
 - ...
 
-Review the plan. I'll wait for your approval before proceeding to /build.
+Review the plan. I'll wait for your approval before proceeding to the configured build command (`/build` or `/build-orch`).
 ```
 
-STOP. Do not proceed to /build. The user will invoke /build separately.
+STOP. Do not proceed to build. The user will invoke the configured build command (`/build` or `/build-orch`) separately.
 
 ## Rules
 
 1. **NEVER present a first draft** — always reflect (Phase 3) first
-2. **ALWAYS classify each task** — REASONING or FAST (helps build-smart)
+2. **ALWAYS classify each task** — REASONING or FAST (helps build-orch)
 3. **ALWAYS grep for call sites** when a task modifies a function —
    don't assume the plan lists them all
 4. **ALWAYS read existing code** before planning — don't assume patterns

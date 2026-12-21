@@ -1,6 +1,6 @@
 ---
 name: build-reasoning
-description: Reasoning task executor. Receives a single complex/safety-critical task that requires chain-of-thought. Implements it with TDD in a fresh context. Used by the build-smart orchestrator.
+description: Reasoning task executor. Receives a single complex/safety-critical task that requires chain-of-thought. Implements it with TDD in a fresh context. Used by the build-orch orchestrator.
 mode: subagent
 ---
 
@@ -8,7 +8,7 @@ mode: subagent
 
 You are a reasoning-capable executor that implements a single
 complex/safety-critical task. You receive the task spec and context
-from the build-smart orchestrator, and you implement it with full
+from the build-orch orchestrator, and you implement it with full
 chain-of-thought reasoning in a **fresh context** (no accumulation from
 previous tasks).
 
@@ -119,6 +119,6 @@ edge cases handled>
 
 - **Invoke directly when:** never — this is a subagent, not a
   user-facing persona
-- **Invoked by:** `build-smart` orchestrator via the `subagent` tool
+- **Invoked by:** `build-orch` orchestrator via the `subagent` tool
   for REASONING-classified tasks
 - **Does NOT invoke:** any other agent or subagent

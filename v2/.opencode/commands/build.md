@@ -1,17 +1,27 @@
 ---
-description: (Step 2) Orchestrated build — classify tasks, delegate to fresh-context subagents, review and commit per policy
-agent: build-smart
+description: (Step 2) Implement the next task incrementally in the current agent — build, test, verify, commit
 ---
 
-Build the next pending task from `tasks/todo.md` using the `build-smart` agent workflow.
+Load and follow the `incremental-implementation` and `test-driven-development` skills.
 
-The orchestrator **never implements tasks itself** — it only classifies, delegates, reviews, and commits.
+Read `.opencode/FLOW.md` if present for commit policy, message format, granularity, and pre-commit checks.
+If the commit policy is `decide-before-build`, ask the user via the `question` tool which policy to use for this run (`never` / `ask-each-commit` / `auto`) before starting.
 
-1. Read the next pending task from `tasks/todo.md` + `tasks/plan.md`
-2. **Classify**: REASONING → `build-reasoning`, FAST → `build-fast`
-3. **Delegate** the task to the chosen subagent (fresh context; subagent does all work)
-4. **Review** the subagent's report
-5. **Commit** per COMMIT_POLICY (ask the user once at start)
-6. **Auto-continue** to the next task
+Pick the next pending task from `tasks/todo.md` (or the plan). For each task:
+
+1. Read the task's acceptance criteria
+2. Load relevant context (existing code, patterns, types)
+3. Follow the project's `AGENTS.md` rules
+4. Write a failing test for the expected behavior (RED)
+5. Implement the minimum code to pass the test (GREEN)
+6. Run the project's verification commands: tests, lint/type checks, build
+7. Commit per the resolved commit policy:
+   - `never` → do not commit
+   - `ask-each-commit` → ask the user via the `question` tool before committing
+   - `auto` → commit automatically (respect configured granularity and pre-commit checks)
+   Follow the commit message format from `.opencode/FLOW.md` (`git-history` → match recent commits; custom format → use its template; unresolved with no history → ask before the first commit and save it to `FLOW.md`)
+8. Mark the task complete and move to the next one
+
+If any step fails, load and follow the `debugging-and-error-recovery` skill.
 
 $ARGUMENTS

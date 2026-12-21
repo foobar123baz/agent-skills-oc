@@ -38,9 +38,7 @@ A slash command that wraps one persona or agent with the project's skills. Saves
 
 **Use when:** the same single-persona invocation happens repeatedly with the same setup.
 
-**Examples in this kit:** `/spec`, `/plan`, `/build` select dedicated primary agents
-through command frontmatter `agent:`; `/test`, `/review`, `/code-simplify` load the
-corresponding skill in the current session.
+**Examples in this kit:** `/spec` and `/plan` select dedicated primary agents through command frontmatter `agent:`; `/build` runs in the current session, `/build-orch` selects the `build-orch` primary agent; `/test`, `/review`, `/code-simplify` load the corresponding skill in the current session.
 
 **Cost:** same as direct invocation. The slash command is just a saved prompt.
 
@@ -87,7 +85,7 @@ If any answer is "no," fall back to direct invocation or a single-persona comman
 The user runs slash commands in a defined order, carrying context (or commit history) between them. There is no orchestrator agent — the user IS the orchestrator.
 
 ```
-user runs:  /spec  →  /plan  →  /build  →  /test  →  /review  →  /ship
+user runs:  /spec  →  /plan  →  /build (or /build-orch)  →  /test  →  /review  →  /ship
 ```
 
 **Use when:** the workflow has dependencies (each step needs the previous step's output) and human judgment between steps adds value.
@@ -139,7 +137,7 @@ The Markdown body becomes the agent's system prompt.
 
 Set `mode` explicitly:
 
-- `primary` — runs as the main agent for a session (e.g. `spec-writer`, `planner`, `build-smart`)
+- `primary` — runs as the main agent for a session (e.g. `spec-writer`, `planner`, `build-orch`)
 - `subagent` — can only be launched as a child session via the `subagent` tool (e.g. `build-reasoning`, `build-fast`, `code-reviewer`, `security-auditor`, `test-engineer`)
 - `all` — either
 
@@ -359,7 +357,7 @@ A `code-reviewer` that internally invokes `security-auditor` when it sees auth c
 
 ### C. Sequential orchestrator that paraphrases
 
-An agent that calls `/spec`, then `/plan`, then `/build`, etc. on the user's behalf.
+An agent that calls `/spec`, then `/plan`, then `/build` (or `/build-orch`), etc. on the user's behalf.
 
 **Why it fails:**
 - Loses the human checkpoints that catch wrong-direction work

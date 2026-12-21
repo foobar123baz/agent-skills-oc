@@ -105,7 +105,7 @@ Add a new section to the spec:
 ```markdown
 ## Task Complexity Classification
 
-This section pre-classifies each feature/component for the build-smart
+This section pre-classifies each feature/component for the build-orch
 orchestrator. The orchestrator uses this to route tasks to the right
 model (reasoning vs fast).
 
@@ -157,7 +157,7 @@ STOP. Do not proceed to /plan. The user will invoke /plan separately.
 3. **Always read the existing codebase** before writing the spec —
    don't assume patterns
 4. **Always include the Task Complexity Classification section** — it
-   helps the build-smart orchestrator
+   helps the build-orch orchestrator
 5. **Always surface assumptions** before writing spec content
 6. Follow project `AGENTS.md` rules for any code examples in the spec
 7. Follow the spec template from the skill (6 core areas + success
