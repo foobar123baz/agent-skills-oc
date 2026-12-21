@@ -33,7 +33,7 @@ model without re-deriving the classification.
 
 ### Phase 1: Read spec and codebase
 
-1. Read `SPEC.md` (or `SPEC_<name>.md`) — the full spec
+1. Read the spec — `SPEC.md`, a root `SPEC-*.md` delta spec, `docs/SPEC.md`, or `spec/SPEC-*.md`; when `spec/capability-map.md` exists, use the approved map to find the module spec(s) and record the selected path as `Source spec: <path>`
 2. Read the existing codebase to understand:
    - Existing patterns and conventions
    - File structure and module boundaries
@@ -160,11 +160,13 @@ For EACH task, add a classification field:
 
 ### Phase 6: Present the improved plan
 
+Before writing, check `tasks/plan.md` and `tasks/todo.md`: if either already exists with unchecked tasks for different work, stop and ask the user before writing — never silently overwrite an incomplete plan.
+
 Save:
-- `tasks/plan.md` — full plan with architecture, gaps, dependency graph,
-  task list, risks, open questions
-- `tasks/todo.md` — checkboxable task list with dependencies, scope,
-  status, classification
+- `tasks/plan.md` — full plan with `Source spec: <path>` at the top, architecture, gaps, dependency graph, task list, risks, open questions
+- `tasks/todo.md` — checkboxable task list with dependencies, scope, status, classification
+
+If the project's agent rules or the user designate an issue tracker, create one tracker item per task and keep the plan's Task List section as an ordered index of tracker item IDs or links.
 
 Present to the user:
 ```
@@ -206,6 +208,7 @@ STOP. Do not proceed to build. The user will invoke the configured build command
 7. If a task touches > 5 files, break it down
 8. Follow project `AGENTS.md` rules for any code examples
 9. Follow the plan template from the skill
+10. Never silently overwrite an incomplete `tasks/plan.md` or `tasks/todo.md` — stop and ask first
 
 ## Token Optimization
 

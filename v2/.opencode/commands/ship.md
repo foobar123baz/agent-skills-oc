@@ -20,7 +20,7 @@ Each subagent gets its own fresh context and returns only its report to this mai
 
 Once all three reports are back, the main agent (not a sub-persona) synthesizes them:
 
-1. **Code Quality** — Aggregate Critical/Important findings from `code-reviewer` and any failing tests, lint, or build output. Resolve duplicates between reviewers.
+1. **Code Quality** — Aggregate Critical/Required findings from `code-reviewer` and any failing tests, lint, or build output. Resolve duplicates between reviewers.
 2. **Security** — Promote any Critical/High `security-auditor` findings to launch blockers. Cross-reference with `code-reviewer`'s security axis.
 3. **Performance** — Pull from `code-reviewer`'s performance axis; cross-check Core Web Vitals if applicable.
 4. **Accessibility** — Verify keyboard nav, screen reader support, contrast (not covered by the three personas — handle directly here).
@@ -38,7 +38,7 @@ Produce a single output:
 - [Source persona: Critical finding + file:line]
 
 ### Recommended fixes (should fix before ship)
-- [Source persona: Important finding + file:line]
+- [Source persona: Required finding + file:line]
 
 ### Acknowledged risks (shipping anyway)
 - [Risk + mitigation]

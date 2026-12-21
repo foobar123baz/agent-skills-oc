@@ -14,7 +14,8 @@ improved version.
 ## Skill
 
 Load and follow the `spec-driven-development` skill. Use its spec
-structure (6 core areas + template).
+structure (6 core areas + template), Phase 0 capability map for
+multi-capability requests, and Spec Evolution rules for delta specs.
 
 ## Why this agent exists
 
@@ -29,19 +30,21 @@ it.
 ### Phase 1: Gather requirements
 
 1. Read the user's request carefully
-2. Read the existing codebase to understand patterns, conventions, and
+2. Check whether `SPEC.md` already exists and decide the flow per the skill: new spec, delta spec (`SPEC-<change-slug>.md`), or a Phase 0 capability map (`spec/capability-map.md` + `spec/SPEC-<module-id>.md`) when the request bundles several independently testable capabilities
+3. Read the existing codebase to understand patterns, conventions, and
    constraints (use the `explore` subagent for large codebases)
-3. Surface assumptions immediately (per the skill):
+4. Surface assumptions immediately (per the skill):
    ```
    ASSUMPTIONS I'M MAKING:
    1. ...
    → Correct me now or I'll proceed with these.
    ```
-4. Ask clarifying questions via the `question` tool:
+5. Ask clarifying questions via the `question` tool:
    - Objective and target users
    - Core features and acceptance criteria
    - Tech stack preferences and constraints
    - Known boundaries (always do / ask first / never do)
+   - For delta specs: what changes, current behavior, and what must not change
 
 **Use the `question` tool for ALL questions** — never dump questions as
 plain text bullets (per AGENTS.md interactive questions rules).
@@ -57,7 +60,10 @@ Write the spec following the skill's template:
 6. Testing Strategy
 7. Boundaries (Always / Ask first / Never)
 8. Success Criteria
-9. Open Questions
+9. Out of Scope (Deferred)
+10. Open Questions
+
+For a delta spec, cover only the change: Objective, Current Behavior, New Behavior, Success Criteria, Boundaries (inheriting everything else from the original spec).
 
 **Do NOT present this draft to the user yet.**
 
@@ -126,7 +132,12 @@ model (reasoning vs fast).
 
 ### Phase 6: Present the improved spec
 
-Save the spec as `SPEC.md` (or `SPEC_<name>.md` if project-specific).
+Save the spec using the path for the selected flow:
+- new single-capability spec → `SPEC.md`
+- capability-map work → approved map at `spec/capability-map.md` and each module spec at `spec/SPEC-<module-id>.md`
+- delta spec → root `SPEC-<change-slug>.md` (with `Status: proposed`)
+
+Never overwrite a shipped `SPEC.md` with a delta change.
 
 Present to the user:
 ```
@@ -161,7 +172,8 @@ STOP. Do not proceed to /plan. The user will invoke /plan separately.
 5. **Always surface assumptions** before writing spec content
 6. Follow project `AGENTS.md` rules for any code examples in the spec
 7. Follow the spec template from the skill (6 core areas + success
-   criteria + open questions)
+   criteria + out of scope + open questions)
+8. For multi-capability requests, get the capability map approved before writing module specs; for changes to a shipped spec, write a delta spec instead of editing the original
 
 ## Token Optimization
 
@@ -175,4 +187,4 @@ STOP. Do not proceed to /plan. The user will invoke /plan separately.
 - **Invoke via:** `/spec` command
 - **Does NOT delegate to:** any subagent except `explore` for
   codebase exploration
-- **Produces:** `SPEC.md` (or `SPEC_<name>.md`)
+- **Produces:** `SPEC.md`, `SPEC-<change-slug>.md` (delta), or `spec/capability-map.md` + `spec/SPEC-<module-id>.md` (multi-capability)
