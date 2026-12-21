@@ -215,7 +215,7 @@ STOP. Do not proceed to build. The user will invoke the configured build command
 - Use the `explore` subagent for codebase exploration (fresh context)
 - Use `grep` to find call sites, not full file reads
 - Pipe ALL bash output through `| tail -30`
-- After ~80 messages: save plan, commit, start new session
+- After ~80 messages: save plan, start a new session; commit only per `.opencode/FLOW.md` policy (`never` → do not commit; `ask-each-commit` → ask first; `auto` → commit; no FLOW.md → do not commit automatically)
 
 ## Composition
 

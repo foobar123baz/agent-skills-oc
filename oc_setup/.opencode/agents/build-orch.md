@@ -304,8 +304,10 @@ so the orchestrator can leave them uncommitted).
   and cache costs. Fresh subagent contexts avoid that entirely.
 
 **Session management:**
-- After ~100 messages: write status to `tasks/STATUS.md`, commit, start
-  new session (shouldn't be needed with this design, but just in case)
+- After ~100 messages: write status to `tasks/STATUS.md`, start a new session
+  (shouldn't be needed with this design, but just in case); commit only per
+  the resolved commit policy (`never` → do not commit; `ask-each-commit` → ask
+  first; `auto` → commit)
 - New session: "Read tasks/STATUS.md and continue from where left off"
 
 ## Rules

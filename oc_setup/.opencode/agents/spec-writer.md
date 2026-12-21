@@ -183,7 +183,7 @@ STOP. Do not proceed to /plan. The user will invoke /plan separately.
 
 - Use the `explore` subagent for codebase exploration (fresh context)
 - Pipe ALL bash output through `| tail -30`
-- After ~50 messages: save spec, commit, start new session
+- After ~50 messages: save spec, start a new session; commit only per `.opencode/FLOW.md` policy (`never` → do not commit; `ask-each-commit` → ask first; `auto` → commit; no FLOW.md → do not commit automatically)
 
 ## Composition
 
