@@ -1,5 +1,5 @@
 ---
-description: Interactively configure roles, skills, build workflow, commands, archive, and commit policy from OpenCode state
+description: Interactively configure roles, skills, build workflow, commands, compaction, archive, and commit policy from OpenCode state
 ---
 
 Configure this project's workflow interactively.
@@ -7,13 +7,16 @@ Configure this project's workflow interactively.
 User arguments (may be empty): $ARGUMENTS
 
 Interpret `$ARGUMENTS` as inline preferences (roles, groups, skills, build mode,
-run mode, commit policy, commit_tests, format, language, archive dir/format/dt).
+run mode, commit policy, commit_tests, format, language, archive dir/format/dt,
+compaction policy `ask`/`always`/`never`).
 Use them to pre-fill answers and skip
 questions that are already unambiguous. For language: default to the prompt
 language (follow the language of the user's message/arguments and switch when
 they switch). If `$ARGUMENTS` explicitly names a language, save that as a custom
 language; otherwise use the saved language from `settings.json` if present, or
-default to `"prompt"`.
+default to `"prompt"`. For compaction: if `$ARGUMENTS` explicitly names a policy
+(e.g. `compaction=ask`, `compaction always`, `no compaction`), use it; otherwise
+use the saved `compaction.policy` or default to `"ask"`.
 If arguments are ambiguous, ask a clarifying question via `question`.
 
 ### Parsing role/group arguments
@@ -80,6 +83,7 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
     "skills": false,
     "build": false,
     "commands": false,
+    "compaction": false,
     "commit": false,
     "apply": false
   },
@@ -101,6 +105,9 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   "commands": {
     "enabled": ["/spec", "/plan", "/build", "/test", "/review", "/ship"],
     "disabled": ["/build-orch", "/code-simplify", "/constraints", "/a11y", "/webperf"]
+  },
+  "compaction": {
+    "policy": "ask | always | never"
   },
   "commit": {
     "policy": "never | ask-each-commit | auto | decide-before-build",
@@ -125,7 +132,7 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   `.opencode/.setup/` and never delete state files — they record whether initial
   setup was completed and let an interrupted questionnaire resume.
 - Save `flow.json` after EVERY completed stage (roles, skills, build, commands,
-  commit, apply), using `started_at` on first write and updating `updated_at`.
+  compaction, commit, apply), using `started_at` on first write and updating `updated_at`.
 - Save `settings.json` whenever the language is chosen or changed.
 - Never store secrets in state files.
 - Legacy files may have `language` inside `flow.json`; if `settings.json` is
@@ -138,7 +145,9 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   `commands.disabled` default to the actual workflow command files in
   `.opencode/commands/` and `.opencode/.disabled/commands/` (excluding setup
   commands); missing `steps.commands` defaults to `true` only when
-  `steps.apply === true` (already-configured projects), otherwise `false`.
+  `steps.apply === true` (already-configured projects), otherwise `false`;
+  `compaction.policy` defaults to `ask`, and missing `steps.compaction` defaults
+  to `true` only when `steps.apply === true`, otherwise `false`.
   Never delete state files or reset existing fields. Existing skill arrays may
   lack newly shipped skills: treat those as new/unconfigured (see Step 3) and
   preserve old values.
@@ -156,8 +165,13 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   running `/setup-sync` applies the saved roles, skills, build mode, commands,
   active agents, `FLOW.md`, and effective `opencode.json`.
 - `build.run_mode` accepts `auto`, `manual`, or `ask` and applies to all build
-  workflows (`/build`, `/build auto`, `/build-orch`). `commit.commit_tests` is
-  boolean (`false | true`) and is a hard override for staging/committing tests.
+  workflows (`/build`, `/build auto`, `/build-orch`). `compaction.policy`
+  accepts `ask`, `always`, or `never` and controls the compaction gate handled
+  by `.opencode/plugins/compaction-gate.ts` before workflow commands
+  (`ask` = ask in the current agent before switching, preserving prompt cache;
+  `always` = compact automatically; `never` = switch without compaction).
+  `commit.commit_tests` is boolean (`false | true`) and is a hard override for
+  staging/committing tests.
 - Primary setup is considered completed when `flow.json` has
   `steps.apply === true` (and `.opencode/FLOW.md` exists).
 
@@ -214,7 +228,7 @@ exists), and `.opencode/FLOW.md` (if it exists). Also inspect actual directories
 
 Show a compact summary of already saved/configured values: roles,
 enabled/disabled skills, build mode/run mode, enabled/disabled commands,
-commit policy/format/commit_tests, language.
+compaction policy, commit policy/format/commit_tests, language.
 
 ### If state exists with pending stages (`steps.apply` not all true)
 
@@ -225,6 +239,7 @@ Ask via `question`:
 - `Start from skills`
 - `Start from build`
 - `Start from commands`
+- `Start from compaction`
 - `Start from commit`
 - `Start from apply`
 - `Start over — clear saved answers` (overwrites state file, never deletes it)
@@ -245,7 +260,7 @@ menu until the user chooses `Done` or dismisses/cancels:
    - `Done — exit`
 2. `Reconfigure everything from scratch`:
    - reset all answers/stages in `flow.json` (overwrite the file, never delete
-     it; keep `settings.json` language) and run Steps 2–7 in order;
+     it; keep `settings.json` language) and run Steps 2–8 in order;
    - after applying, return to this configured menu loop with the updated
      summary.
 3. `Reconfigure something separately`:
@@ -256,6 +271,7 @@ menu until the user chooses `Done` or dismisses/cancels:
      - `Core skills`
      - `Build workflow`
      - `Commands`
+     - `Compaction`
      - `Commit policy`
      - `Archive`
      - `Back to menu` / `Cancel`
@@ -276,7 +292,10 @@ menu until the user chooses `Done` or dismisses/cancels:
      - `Build workflow` → Step 4; move files/update state/FLOW.md (mode and run
        mode);
      - `Commands` → Step 5; toggle workflow commands, update state/FLOW.md;
-     - `Commit policy` → Step 6; update state/FLOW.md/config (including
+     - `Compaction` → Step 6; ask for the compaction policy, update state and
+       FLOW.md (`## Compaction`), and mention that `.opencode/plugins/compaction-gate.ts`
+       handles the gate before workflow commands;
+     - `Commit policy` → Step 7; update state/FLOW.md/config (including
        `commit_tests`);
      - `Archive` → ask via `question` for `archive.dir` (default `.as_archive`),
        `archive.format` (default `<dt>_<short_description>`), `archive.dt`
@@ -289,13 +308,13 @@ menu until the user chooses `Done` or dismisses/cancels:
 ### If no state file exists but `.opencode/FLOW.md` exists
 
 Show current FLOW.md summary; offer `Start from roles`, `Start from skills`,
-`Start from build`, `Start from commands`, `Start from commit`, `Start from apply`, `Cancel`; create
+`Start from build`, `Start from commands`, `Start from compaction`, `Start from commit`, `Start from apply`, `Cancel`; create
 `flow.json` once the first stage is completed; when done, go to the configured
 menu loop.
 
 ### If neither state nor FLOW.md exists
 
-Initial setup: run Steps 2–7 in order, print summary, and finish.
+Initial setup: run Steps 2–8 in order, print summary, and finish.
 
 ## Step 2 — Stage `roles`
 
@@ -650,8 +669,25 @@ above.
 Save `commands.enabled`, `commands.disabled`; set `steps.commands = true`; save
 `.opencode/.setup/flow.json`.
 
+## Step 6 — Stage `compaction`
 
-## Step 6 — Stage `commit`
+Ask via `question` for the compaction policy (default/recommended `ask`):
+
+- header: `Compaction`
+- question: `When should compaction be offered before a new workflow command?`
+- options:
+  - `Ask every time (Recommended/default)` — before each new workflow command, ask in the current agent whether to compact (no subagent or agent switch yet, so the prompt cache is preserved); if yes compact in the current agent, then switch to the command's agent
+  - `Always compact` — compact automatically in the current agent before each workflow command, then switch to the command's agent
+  - `Never` — never compact automatically; switch directly to the command's agent (manual compaction stays available)
+
+Store `compaction.policy` as `ask | always | never` (missing in an existing state
+file defaults to `ask`, preserving all other state). The gate skips asking and
+compacting when the session has no conversation yet or when the user already
+compacted manually since the previous conversation turn; agent model switching
+still uses the command's target agent and its configured model. Set
+`steps.compaction = true`; save `.opencode/.setup/flow.json`.
+
+## Step 7 — Stage `commit`
 
 Ask via `question` for the policy:
 
@@ -697,7 +733,7 @@ granularity, and pre-commit checks come from FLOW.md.
 Save `commit` fields (including `commit_tests`); set `steps.commit = true`; save
 `.opencode/.setup/flow.json`.
 
-## Step 7 — Stage `apply`
+## Step 8 — Stage `apply`
 
 1. If `.opencode/FLOW.md` exists, back it up:
    `cp -a .opencode/FLOW.md .opencode/FLOW.md.bak.$(date +%Y%m%d-%H%M%S)`
@@ -724,6 +760,9 @@ commands: /build, /build-orch (or the single active one; /build accepts one-run 
 ## Commands
 enabled: ...
 disabled: ...
+
+## Compaction
+policy: ask | always | never
 
 ## Archive
 dir: .as_archive
@@ -760,7 +799,7 @@ later stage.
 6. Run `node .opencode/scripts/setup-state.js check` (same as `/setup-check`)
    and include any inconsistency warning in the summary.
 7. Print a summary in the resolved language: roles, active/disabled skills,
-   build mode/run mode, enabled/disabled commands, archive
+   build mode/run mode, enabled/disabled commands, compaction policy, archive
    directory/format/dt, commit policy/format/granularity/pre-commit checks/commit_tests,
    changed file paths, backup path if any. Tell the user to run `/setup-agents`
    next if `agents.json` is not applied yet. Mention config reloads live.

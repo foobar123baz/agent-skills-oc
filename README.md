@@ -18,6 +18,7 @@ If you are an AI agent helping to configure a repository that uses this kit, rea
 - **Consistency tooling** — `/setup-check` is a read-only check of setup state versus project files/config; `/setup-sync` applies saved state to real files (state → real). Both report missing or incomplete setup configs.
 - **Orchestrated build** — `/build` (single agent) and `/build-orch` (delegates REASONING/FAST tasks to fresh-context subagents) support `run_mode`: `auto`, `manual`, or `ask`.
 - **Active task storage & `/archive`** — active specs and plans live under `.as_task/` (`SPEC.md`, `SPEC-*.md`, `spec/`, `plan.md`, `todo.md`, `STATUS.md`). `/spec` detects an existing active task and offers to archive it or continue in the current spec. `/archive` is always available and moves active artifacts to the directory and name format configured in `.opencode/FLOW.md` `## Archive` (defaults: `.as_archive/<dt>_<short_description>`, `dt: created`; supports `modified`, `now`, `none`, literal dates, and omitting `<dt>`).
+- **Compaction gate** — `.opencode/FLOW.md` records the compaction policy (`ask` default, `always`, or `never`). Before a new workflow command, `.opencode/plugins/compaction-gate.ts` asks in the **current** agent (no subagent or agent switch yet, so the prompt cache is preserved) whether to compact; on yes it compacts in the current agent, then switches the session to the command's agent and its configured model. The form defaults to No and is localized into the fixed/saved language (any language) via a tiny cached model request, falling back to English. It skips asking when the session is empty or when the user already compacted manually since the previous conversation turn. Manual compaction remains available at any time.
 - **Commit policy controls** — `.opencode/FLOW.md` records commit policy (`never`, `ask-each-commit`, `auto`, `decide-before-build`), message format, and `commit_tests` (hard override; defaults to `false` so test files are not committed unless explicitly allowed).
 - **Optional audit commands** — `/a11y`, `/webperf`, `/constraints`, and `/code-simplify` are enabled with their companion skills/agents depending on the selected roles and setup choices.
 - **Specialist personas** — `spec-writer`, `planner`, `build-orch`, `build-reasoning`, `build-fast`, `code-reviewer`, `security-auditor`, `test-engineer`, plus optional `accessibility-auditor` and `web-performance-auditor`.
@@ -48,11 +49,11 @@ Open the project in OpenCode and run:
 /setup-flow
 ```
 
-`/setup-flow` asks for roles, skills, build workflow/run mode, workflow commands, archive directory/format/date settings, and commit policy. Communication language defaults to the language of your messages (`prompt`) and can be set to a custom language in the flow. In prompt mode, `.opencode/plugins/language-state.ts` injects the saved language into model context as a fallback for prompt-less commands such as `/spec` or `/plan` (previous message language instead of the English command template; English when no language is saved yet), and exposes a `set_language` tool: the model only reports the language it recognized from the current message/real arguments, and the plugin upserts `.as_task/language.json`. The file is kept when `/archive` rotates task artifacts. It writes:
+`/setup-flow` asks for roles, skills, build workflow/run mode, workflow commands, compaction policy, archive directory/format/date settings, and commit policy. Communication language defaults to the language of your messages (`prompt`) and can be set to a custom language in the flow. In prompt mode, `.opencode/plugins/language-state.ts` injects the saved language into model context as a fallback for prompt-less commands such as `/spec` or `/plan` (previous message language instead of the English command template; English when no language is saved yet), and exposes a `set_language` tool: the model only reports the language it recognized from the current message/real arguments, and the plugin upserts `.as_task/language.json`. The file is kept when `/archive` rotates task artifacts. It writes:
 
 - `.opencode/.setup/settings.json` — language (`prompt` by default = follow your messages and switch when you switch; or a custom language)
-- `.opencode/.setup/flow.json` — roles, skills, build, commands, archive, commit settings
-- `.opencode/FLOW.md` — the human-readable flow/config file (including `## Archive` defaults)
+- `.opencode/.setup/flow.json` — roles, skills, build, commands, compaction, archive, commit settings
+- `.opencode/FLOW.md` — the human-readable flow/config file (including `## Compaction` and `## Archive` defaults)
 
 It also updates the project's `opencode.json` instructions. You can pass role preferences inline, for example `/setup-flow backend + frontend` or `/setup-flow qa automation`.
 
@@ -92,7 +93,7 @@ Active specs/plans live in `.as_task/`. Starting `/spec` while an active spec or
 
 Optional commands enabled by your roles/skills include `/code-simplify`, `/a11y`, `/webperf`, and `/constraints`.
 
-`/build` accepts a one-run run-mode override (`/build auto`, `/build manual`, `/build ask`) without changing the saved default. `/build-orch` delegates tasks to subagents.
+`/build` accepts a one-run run-mode override (`/build auto`, `/build manual`, `/build ask`) without changing the saved default. `/build-orch` delegates tasks to subagents. Before a new workflow command (for example `/spec` → `/plan`), the compaction gate stays in the current agent to ask whether to compact (preserving prompt cache), compacts if confirmed, then switches to the command's agent/model; manual compaction skips the next question.
 
 ## Portable setup (bootstrap another project)
 
@@ -115,7 +116,7 @@ Setup commands are shown by default and can be hidden with `/hide-setup` / resto
 
 | Command | Purpose |
 |---|---|
-| `/setup-flow` | Interactive roles/skills/build/commands/commit setup; creates `FLOW.md` |
+| `/setup-flow` | Interactive roles/skills/build/commands/compaction/commit setup; creates `FLOW.md` |
 | `/setup-agents` | Interactive agent model/effort setup (available after `/setup-flow` applies) |
 | `/setup-check` | Read-only consistency check of setup state vs real project files/config |
 | `/setup-sync` | Apply saved setup state to real project files (skills/commands/agents/FLOW/config) |
@@ -155,7 +156,7 @@ oc_setup/.opencode/        # the distributable OpenCode kit
   skills/.disabled/        # 18 optional skills
   .disabled/agents/        # optional specialist agents
   references/              # shared checklists/references synced into skills
-  plugins/                 # language-state.ts (language state + set_language tool)
+  plugins/                 # compaction-gate.ts (compaction + agent/model gate), language-state.ts (language state + set_language tool)
   scripts/                 # setup-status, setup-state, toggle, reference sync
   AGENTS.md                # rules loaded in projects using the kit
 README.md                  # this human guide

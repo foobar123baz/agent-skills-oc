@@ -10,13 +10,13 @@ Follow this order and ask the user before making changes that overwrite their pr
 
 1. **Make sure the kit is installed.**
    - The only distributable target is `oc_setup/.opencode/`; copy it to `<target>/.opencode/`.
-   - Target project should then have `.opencode/scripts/setup-state.js`, `.opencode/commands/setup-flow.md`, `.opencode/plugins/language-state.ts`, `.opencode/AGENTS.md`, etc.
+   - Target project should then have `.opencode/scripts/setup-state.js`, `.opencode/commands/setup-flow.md`, `.opencode/plugins/compaction-gate.ts`, `.opencode/plugins/language-state.ts`, `.opencode/AGENTS.md`, etc.
    - If the kit is missing, copy `oc_setup/.opencode/` into `<target>/.opencode/`. Preserve unrelated files if `.opencode/` already exists.
    - Do not copy unrelated local test/scratch directories or other project folders — only the kit directory.
 
 2. **Choose the setup path.**
    - **Fresh setup:** run commands in this exact order:
-     1. `/setup-flow` — interactive roles, skills, build workflow/run mode, workflow commands, commit policy; creates `.opencode/.setup/settings.json`, `.opencode/.setup/flow.json`, `.opencode/FLOW.md`, and enables `/setup-agents`.
+     1. `/setup-flow` — interactive roles, skills, build workflow/run mode, workflow commands, compaction policy, commit policy; creates `.opencode/.setup/settings.json`, `.opencode/.setup/flow.json`, `.opencode/FLOW.md`, and enables `/setup-agents`.
      2. `/setup-agents` — interactive agent model/effort binding; creates `.opencode/.setup/agents.json` and updates `opencode.json`. It only becomes available after `/setup-flow` applies.
      3. `/setup-check` — verify setup consistency (read-only).
    - **Copying setup from another project (bootstrap):**
@@ -41,7 +41,7 @@ Follow this order and ask the user before making changes that overwrite their pr
    /spec → /plan → /build (or /build-orch) → /test → /review → /ship
    ```
    Active specs/plans live in `.as_task/`; starting `/spec` with active work offers `/archive` or continuing in the current spec, and `/archive` moves active artifacts to the configured archive folder (see `.opencode/FLOW.md` `## Archive`).
-   Optional commands become available based on roles/skills: `/code-simplify`, `/a11y`, `/webperf`, `/constraints`. Read `.opencode/FLOW.md` before building: it defines `run_mode` (`auto`/`manual`/`ask`), commit policy (`never`/`ask-each-commit`/`auto`/`decide-before-build`), `commit_tests`, archive defaults (`dir`, `format`, `dt`, `dt_format`), message format, granularity, and pre-commit checks.
+   Optional commands become available based on roles/skills: `/code-simplify`, `/a11y`, `/webperf`, `/constraints`. Read `.opencode/FLOW.md` before building: it defines `run_mode` (`auto`/`manual`/`ask`), compaction policy (`ask`/`always`/`never`), commit policy (`never`/`ask-each-commit`/`auto`/`decide-before-build`), `commit_tests`, archive defaults (`dir`, `format`, `dt`, `dt_format`), message format, granularity, and pre-commit checks. Workflow commands carry `<!-- oc-gate: ... -->` markers processed by `.opencode/plugins/compaction-gate.ts`: the gate asks/compacts in the current agent before switching to the command agent/model, and skips asking if the user compacted manually or there is no history; do not duplicate this question yourself.
    - With `commit_tests: false` (default), never stage or commit test files; stage explicit non-test files only and leave test changes uncommitted.
    - Do not silently change `.opencode/.setup/*.json`; it is the source of truth for `/setup-sync`.
 

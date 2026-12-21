@@ -14,7 +14,10 @@ const DIS_CMDS = path.join(OC, '.disabled', 'commands');
 const AGENTS = path.join(OC, 'agents');
 const DIS_AGENTS = path.join(OC, '.disabled', 'agents');
 const FLOW_MD = path.join(OC, 'FLOW.md');
-const LANGUAGE_PLUGIN_FILE = path.join(OC, 'plugins', 'language-state.ts');
+const PLUGIN_FILES = [
+  'plugins/compaction-gate.ts',
+  'plugins/language-state.ts',
+];
 const FLOW_JSON = path.join(SETUP, 'flow.json');
 const AGENTS_JSON = path.join(SETUP, 'agents.json');
 const SETTINGS_JSON = path.join(SETUP, 'settings.json');
@@ -129,6 +132,7 @@ function flowMarkdown(flow) {
   const commands = ensureObj(flow.commands);
   const commit = ensureObj(flow.commit);
   const archive = ensureObj(flow.archive);
+  const compaction = ensureObj(flow.compaction);
   const mode = build.mode || 'both';
   const buildCommands = mode === 'both' ? '/build, /build-orch' : (mode === 'build' ? '/build' : '/build-orch');
   const customRaw = roles.custom_roles || roles.custom || '';
@@ -156,6 +160,9 @@ function flowMarkdown(flow) {
     '## Commands',
     line('enabled', ensureArr(commands.enabled).join(', ')),
     line('disabled', ensureArr(commands.disabled).join(', ')),
+    '',
+    '## Compaction',
+    `policy: ${compaction.policy || 'ask'}`,
     '',
     '## Archive',
     `dir: ${archive.dir || '.as_archive'}`,
@@ -203,8 +210,10 @@ function buildPlan() {
       issues.push(`cannot parse .opencode/.setup/settings.json: ${e.message}`);
     }
   }
-  if (!exists(LANGUAGE_PLUGIN_FILE)) {
-    issues.push('.opencode/plugins/language-state.ts is missing — prompt-mode language state will not work');
+  for (const rel of PLUGIN_FILES) {
+    if (!exists(path.join(OC, rel))) {
+      issues.push(`.opencode/${rel} is missing — kit plugin behavior will not work`);
+    }
   }
   let flow;
   try { flow = readJson(FLOW_JSON); }
@@ -213,9 +222,9 @@ function buildPlan() {
 
   const steps = ensureObj(flow.steps);
   flow.steps = steps;
-  for (const key of ['roles', 'skills', 'build', 'commands', 'commit', 'apply']) {
+  for (const key of ['roles', 'skills', 'build', 'commands', 'compaction', 'commit', 'apply']) {
     if (typeof steps[key] !== 'boolean') {
-      steps[key] = key === 'commands' ? Boolean(steps.apply) : false;
+      steps[key] = (key === 'commands' || key === 'compaction') ? Boolean(steps.apply) : false;
     }
   }
   flow.roles = ensureObj(flow.roles);
@@ -283,6 +292,12 @@ function buildPlan() {
   const mode = flow.build.mode;
   if (!['both', 'build', 'build-orch'].includes(mode)) {
     issues.push(`unknown build.mode "${mode}" in flow.json (expected both | build | build-orch)`);
+  }
+  flow.compaction = ensureObj(flow.compaction);
+  if (flow.compaction.policy === undefined) flow.compaction.policy = 'ask';
+  if (!['ask', 'always', 'never'].includes(flow.compaction.policy)) {
+    issues.push(`unknown compaction.policy "${flow.compaction.policy}" in flow.json (expected ask | always | never)`);
+    flow.compaction.policy = 'ask';
   }
   flow.commit = ensureObj(flow.commit);
   if (flow.commit.commit_tests === undefined) flow.commit.commit_tests = false;
