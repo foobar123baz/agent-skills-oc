@@ -8,22 +8,35 @@
 
 ## Intent → Skill Mapping
 
-When the user's intent is clear, map it to the right skill immediately:
+Core skills are enabled by default:
 
 - New feature / functionality → `spec-driven-development` → `/plan` → `/build` (or `/build-orch` if configured)
 - Planning / task breakdown → `planning-and-task-breakdown`
-- Bug / failure / unexpected behavior → `debugging-and-error-recovery`
+- Implementing changes → `incremental-implementation`
+- Tests / bugs / regressions → `test-driven-development`, `debugging-and-error-recovery`
 - Code review → `code-review-and-quality`
-- Refactoring / simplification → `code-simplification`
-- API or interface design → `api-and-interface-design`
+- Commits / branching → `git-workflow-and-versioning`
+- Skill discovery / workflow selection → `using-agent-skills`
 
-Only route to skills that are enabled (not stored under `.opencode/skills/.disabled/`). When enabled via `/setup-flow`, also map:
+All non-core skills are disabled by default under `.opencode/skills/.disabled/`. Route to them only after enabling them via `/setup-flow`:
 
 - Underspecified ask / unclear intent → `interview-me`
-- Setting up or enforcing a quality bar → `constraint-driven-development`
+- Refactoring / simplification → `code-simplification`
+- API or interface design → `api-and-interface-design`
+- Context setup → `context-engineering`
+- Quality bar / constraints → `constraint-driven-development`
+- Adversarial in-flight review → `doubt-driven-development`
+- Documentation / ADRs → `documentation-and-adrs`
+- Official-docs verification → `source-driven-development`
+- Security hardening → `security-and-hardening`
+- Performance optimization → `performance-optimization`
 - UI work → `frontend-ui-engineering`
-- Accessibility audit / a11y review → `accessibility-engineering`
-- Adding logs, metrics, traces, or alerts → `observability-and-instrumentation`
+- Browser verification → `browser-testing-with-devtools`
+- Accessibility audit → `accessibility-engineering`
+- Idle idea exploration → `idea-refine`
+- CI/CD and release → `ci-cd-and-automation`, `shipping-and-launch`
+- Deprecation / migration → `deprecation-and-migration`
+- Logs, metrics, traces, alerts → `observability-and-instrumentation`
 
 ## Build Run Mode & Commit Tests
 

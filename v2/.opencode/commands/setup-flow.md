@@ -279,34 +279,34 @@ Inspect actual skill directories to know current enabled/disabled state.
   `constraint-driven-development`, `context-engineering`,
   `deprecation-and-migration`, `documentation-and-adrs`,
   `doubt-driven-development`, `observability-and-instrumentation`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `source-driven-development`
 - `Frontend`: `accessibility-engineering`, `api-and-interface-design`,
   `browser-testing-with-devtools`, `code-simplification`,
   `constraint-driven-development`, `context-engineering`,
   `documentation-and-adrs`, `doubt-driven-development`,
-  `frontend-ui-engineering`, `performance-optimization`,
+  `frontend-ui-engineering`, `interview-me`, `performance-optimization`,
   `security-and-hardening`, `source-driven-development`
 - `Mobile`: `accessibility-engineering`, `api-and-interface-design`,
   `code-simplification`, `constraint-driven-development`,
   `context-engineering`, `documentation-and-adrs`,
   `doubt-driven-development`, `frontend-ui-engineering`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
 - `System`: `code-simplification`, `constraint-driven-development`,
   `context-engineering`, `documentation-and-adrs`,
   `doubt-driven-development`, `observability-and-instrumentation`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `source-driven-development`
 - `Data/ML`: `api-and-interface-design`, `code-simplification`,
   `constraint-driven-development`, `context-engineering`,
   `documentation-and-adrs`, `doubt-driven-development`,
-  `observability-and-instrumentation`, `performance-optimization`,
+  `observability-and-instrumentation`, `interview-me`, `performance-optimization`,
   `security-and-hardening`, `source-driven-development`
 - `Manual QA`: `accessibility-engineering`,
   `browser-testing-with-devtools`, `context-engineering`,
   `documentation-and-adrs`, `doubt-driven-development`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`
 - `QA Automation`: `accessibility-engineering`,
   `api-and-interface-design`, `browser-testing-with-devtools`,
@@ -314,26 +314,26 @@ Inspect actual skill directories to know current enabled/disabled state.
   `constraint-driven-development`, `context-engineering`,
   `deprecation-and-migration`, `documentation-and-adrs`,
   `doubt-driven-development`, `observability-and-instrumentation`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
 - `Infra/SRE`: `ci-cd-and-automation`, `code-simplification`,
   `constraint-driven-development`, `context-engineering`,
   `deprecation-and-migration`, `documentation-and-adrs`,
   `doubt-driven-development`, `observability-and-instrumentation`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
 - `CI/CD & Release`: `ci-cd-and-automation`, `code-simplification`,
   `constraint-driven-development`, `context-engineering`,
   `deprecation-and-migration`, `documentation-and-adrs`,
   `doubt-driven-development`, `observability-and-instrumentation`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
 - `Cloud/Platform`: `api-and-interface-design`,
   `ci-cd-and-automation`, `code-simplification`,
   `constraint-driven-development`, `context-engineering`,
   `deprecation-and-migration`, `documentation-and-adrs`,
   `doubt-driven-development`, `observability-and-instrumentation`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
 - `System/Business Analyst`: `api-and-interface-design`,
   `context-engineering`, `documentation-and-adrs`,
@@ -348,14 +348,15 @@ Inspect actual skill directories to know current enabled/disabled state.
   `performance-optimization`, `security-and-hardening`,
   `source-driven-development`
 - custom free-form role: `context-engineering`,
-  `doubt-driven-development`, `source-driven-development` (plus core)
-
-All other non-core skills are recommended disabled. The 4 newly shipped skills
-start in `.opencode/skills/.disabled/`; enable them through this stage when
-recommended for the selected roles (or via customization). If an existing
-`flow.json` lacks these new skill IDs in its enabled/disabled arrays, show them
-as new/unconfigured with their recommended status, preserve old arrays, and
-record final status only after the user accepts/applies or customizes.
+  `doubt-driven-development`, `source-driven-development`, `interview-me` (plus core)
+All other non-core skills are recommended disabled. Core skills are enabled by
+default; all 18 non-core skills start in `.opencode/skills/.disabled/` and are
+enabled through this stage when recommended for the selected roles (or via
+customization). `interview-me` is recommended for every role and custom role.
+If an existing `flow.json` lacks new skill IDs in its enabled/disabled arrays,
+show them as new/unconfigured with their recommended status, preserve old
+arrays, and record final status only after the user accepts/applies or
+customizes.
 
 Before showing the table, display the skills location so the user can read more
 details: `.opencode/skills/<id>/SKILL.md` (and for disabled skills

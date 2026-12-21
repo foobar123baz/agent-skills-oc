@@ -33,7 +33,9 @@ Task arrives
     └── Writing docs/ADRs? ───────────→ documentation-and-adrs
 ```
 
-Disabled by default in this kit (do not route to them unless enabled via `/setup-flow`): `interview-me`, `idea-refine`, `constraint-driven-development`, `frontend-ui-engineering`, `browser-testing-with-devtools`, `accessibility-engineering`, `ci-cd-and-automation`, `deprecation-and-migration`, `observability-and-instrumentation`, `shipping-and-launch`.
+Core skills (active by default): `using-agent-skills`, `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `debugging-and-error-recovery`, `code-review-and-quality`, `git-workflow-and-versioning`.
+
+All non-core skills are disabled by default in this kit (do not route to them unless enabled via `/setup-flow`): `interview-me`, `idea-refine`, `constraint-driven-development`, `api-and-interface-design`, `code-simplification`, `context-engineering`, `documentation-and-adrs`, `doubt-driven-development`, `frontend-ui-engineering`, `browser-testing-with-devtools`, `accessibility-engineering`, `observability-and-instrumentation`, `performance-optimization`, `security-and-hardening`, `source-driven-development`, `ci-cd-and-automation`, `deprecation-and-migration`, `shipping-and-launch`.
 
 ## Core Operating Behaviors
 
@@ -133,47 +135,35 @@ These are the subtle errors that look like productivity but create problems:
 
 ## Lifecycle Sequence
 
-For a complete feature, the typical skill sequence is:
+For a complete feature, the typical core sequence is:
 
 ```
-1.  spec-driven-development     → Define what we're building
-2.  planning-and-task-breakdown → Break into verifiable chunks
-3.  context-engineering         → Load the right context
-4.  source-driven-development   → Verify against official docs
-5.  incremental-implementation  → Build slice by slice
-6.  doubt-driven-development    → Cross-examine non-trivial decisions in-flight
-7.  test-driven-development     → Prove each slice works
-8.  code-review-and-quality     → Review before merge
-9.  code-simplification         → Reduce unnecessary complexity while preserving behavior
-10. git-workflow-and-versioning → Clean commit history
-11. documentation-and-adrs      → Document decisions
+1. spec-driven-development     → Define what we're building
+2. planning-and-task-breakdown → Break into verifiable chunks
+3. incremental-implementation  → Build slice by slice
+4. test-driven-development     → Prove each slice works
+5. code-review-and-quality     → Review before merge
+6. git-workflow-and-versioning → Clean commit history
 ```
 
-When optional skills are enabled via `/setup-flow`, insert `interview-me`/`idea-refine` before specification, `constraint-driven-development` before planning, `observability-and-instrumentation` alongside build, and `deprecation-and-migration`/`shipping-and-launch` at ship.
+When optional skills are enabled via `/setup-flow`, add them at the matching phase: `interview-me`/`idea-refine` before spec, `constraint-driven-development` before planning, `context-engineering`/`source-driven-development`/`doubt-driven-development` alongside build, `code-simplification`/`security-and-hardening`/`performance-optimization`/`accessibility-engineering` during review, `documentation-and-adrs`/`observability-and-instrumentation` around docs/ship, and `ci-cd-and-automation`/`deprecation-and-migration`/`shipping-and-launch` at ship.
 
 Not every task needs every skill. A bug fix might only need: `debugging-and-error-recovery` → `test-driven-development` → `code-review-and-quality`.
 
 ## Quick Reference
 
-Active skills in this kit by default:
+Active skills in this kit by default (core):
 
 | Phase | Skill | One-Line Summary |
 |-------|-------|-----------------|
 | Define | spec-driven-development | Requirements and acceptance criteria before code |
 | Plan | planning-and-task-breakdown | Decompose into small, verifiable tasks |
 | Build | incremental-implementation | Thin vertical slices, test each before expanding |
-| Build | source-driven-development | Verify against official docs before implementing |
-| Build | doubt-driven-development | Adversarial fresh-context review of every non-trivial decision |
-| Build | context-engineering | Right context at the right time |
-| Build | api-and-interface-design | Stable interfaces with clear contracts |
 | Verify | test-driven-development | Failing test first, then make it pass |
 | Verify | debugging-and-error-recovery | Reproduce → localize → fix → guard |
 | Review | code-review-and-quality | Five-axis review with quality gates |
-| Review | code-simplification | Preserve behavior while reducing unnecessary complexity |
-| Review | security-and-hardening | OWASP prevention, input validation, least privilege |
-| Review | performance-optimization | Measure first, optimize only what matters |
 | Ship | git-workflow-and-versioning | Atomic commits, clean history |
-| Ship | documentation-and-adrs | Document the why, not just the what |
+| Meta | using-agent-skills | Discover and apply the right skill |
 
 Disabled by default in this kit — enable via `/setup-flow` when needed:
 
@@ -182,9 +172,17 @@ Disabled by default in this kit — enable via `/setup-flow` when needed:
 | Define | interview-me | Surface what the user actually wants before any plan, spec, or code exists |
 | Define | idea-refine | Refine ideas through structured divergent and convergent thinking |
 | Define | constraint-driven-development | Define the project's quality bar in CONSTRAINTS.md and guard against weakening it |
+| Build | api-and-interface-design | Stable interfaces with clear contracts |
+| Build | code-simplification | Preserve behavior while reducing unnecessary complexity |
+| Build | context-engineering | Right context at the right time |
+| Build | documentation-and-adrs | Document the why, not just the what |
+| Build | doubt-driven-development | Adversarial fresh-context review of every non-trivial decision |
 | Build | frontend-ui-engineering | Production-quality UI with accessibility |
+| Build | source-driven-development | Verify against official docs before implementing |
 | Verify | browser-testing-with-devtools | Chrome DevTools MCP for runtime verification |
 | Review | accessibility-engineering | Audit an existing interface for WCAG 2.2 AA and remediate the violations found |
+| Review | security-and-hardening | OWASP prevention, input validation, least privilege |
+| Review | performance-optimization | Measure first, optimize only what matters |
 | Ship | ci-cd-and-automation | Automated quality gates on every change |
 | Ship | deprecation-and-migration | Remove old systems and migrate users safely |
 | Ship | observability-and-instrumentation | Structured logs, RED metrics, traces, symptom-based alerts |
