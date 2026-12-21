@@ -127,12 +127,18 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   Never delete state files or reset existing fields. Existing skill arrays may
   lack newly shipped skills: treat those as new/unconfigured (see Step 3) and
   preserve old values.
-- Workflow commands are shipped disabled by default; before setup only
-  `/setup-flow` and `/hide-setup`/`/show-setup` are active. `/setup-agents` is
-  hidden until `/setup-flow` completes apply, then enabled for configuring models
-  of the active agents. `commands.enabled` and `commands.disabled` track all
-  workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`,
-  `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`).
+- Workflow commands are shipped disabled by default; setup commands
+  (`/setup-flow`, `/setup-check`, `/setup-sync`, and `/hide-setup`/`/show-setup`)
+  are shown by default and toggled together by `/hide-setup` / `/show-setup`.
+  `/setup-agents` is hidden until `/setup-flow` completes apply, then enabled
+  for configuring models of the active agents. `commands.enabled` and
+  `commands.disabled` track all workflow commands (`/spec`, `/plan`, `/build`,
+  `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`,
+  `/constraints`, `/webperf`).
+- `.opencode/.setup/` is the portable setup state folder (`settings.json`,
+  `flow.json`, `agents.json`). Copying it into a clean project with the kit and
+  running `/setup-sync` applies the saved roles, skills, build mode, commands,
+  active agents, `FLOW.md`, and effective `opencode.json`.
 - `build.run_mode` accepts `auto`, `manual`, or `ask` and applies to all build
   workflows (`/build`, `/build auto`, `/build-orch`). `commit.commit_tests` is
   boolean (`false | true`) and is a hard override for staging/committing tests.
@@ -216,9 +222,10 @@ menu until the user chooses `Done` or dismisses/cancels:
      - `Commit policy`
      - `Back to menu` / `Cancel`
    - run only that category, save state, update FLOW.md/config instructions
-     (backup on first write in this run), run the **Agent settings consistency
-     check** (see below) and show any warning, then return to this configured
-     menu loop (show updated summary). Repeat until `Done`/cancel.
+     (backup on first write in this run), run
+     `node .opencode/scripts/setup-state.js check` (same as `/setup-check`) and
+     show any warning, then return to this configured menu loop (show updated
+     summary). Repeat until `Done`/cancel.
    - Category mapping:
      - `Language` → ask the Step 0 language question again, save `settings.json`;
      - `Roles` → Step 2, update roles in state and FLOW.md; sync the `/webperf`
@@ -528,11 +535,12 @@ changed (for example `Only /build` disables `build-orch`/`build-reasoning`/
 
 ## Step 5 — Stage `commands`
 
-Workflow commands are shipped disabled by default; only `/setup-flow` and
-`/hide-setup`/`/show-setup` are active in the kit (`/setup-agents` becomes
-active when setup applies). Inspect the actual workflow command files in
-`.opencode/commands/` and `.opencode/.disabled/commands/` (ignore setup
-commands).
+Workflow commands are shipped disabled by default; setup commands
+(`/setup-flow`, `/setup-check`, `/setup-sync`, `/hide-setup`/`/show-setup`) are
+shown by default and toggled together by `/hide-setup` / `/show-setup`, and
+`/setup-agents` becomes active when setup applies. Inspect the actual workflow
+command files in `.opencode/commands/` and `.opencode/.disabled/commands/`
+(ignore setup commands).
 
 Compute the recommended set from the answers saved in Steps 2–4:
 
@@ -696,45 +704,12 @@ later stage.
    `.opencode/commands/setup-agents.md`; if already active, leave it.
 5. Set `steps.apply = true`, update `updated_at`, save
    `.opencode/.setup/flow.json`.
-6. Run the **Agent settings consistency check** (see below) and include any
-   inconsistency warning in the summary.
+6. Run `node .opencode/scripts/setup-state.js check` (same as `/setup-check`)
+   and include any inconsistency warning in the summary.
 7. Print a summary in the chosen setup language: roles, active/disabled skills,
    build mode/run mode, enabled/disabled commands, commit policy/format/granularity/pre-commit checks/commit_tests,
    changed file paths, backup path if any. Tell the user to run `/setup-agents`
    next if `agents.json` is not applied yet. Mention config reloads live.
 
-## Agent settings consistency check
-
-Run this check after every `/setup-flow` change: at the end of Step 7 apply and
-after any `Reconfigure something separately` category (especially Roles, skills,
-Build workflow, Commands — they can add or remove active agents).
-
-1. **Detect active/disabled agents.** Active agent IDs come from the markdown
-   files in `.opencode/agents/*.md` (`name` frontmatter, or filename without
-   `.md`); disabled agent IDs come from `.opencode/.disabled/agents/*.md`.
-2. **Find agent settings.** Read the effective config
-   (`.opencode/opencode.json(c)` first, then root `opencode.json(c)`), its
-   `agents` map, and `.opencode/.setup/agents.json` if it exists. If neither the
-   config `agents` map nor `agents.json` has any agent settings (no entries /
-   no applied state), skip this check silently — agent setup has not run yet.
-3. **Detect inconsistencies** (compare saved state, config, and active agents):
-   - an active agent has no entry in `agents.json.models` while
-     `agents.json` has `steps.apply === true` — newly active agent not configured;
-   - `agents.json.models` has an entry for an agent that is not active
-     (especially one listed under `.opencode/.disabled/agents/`) — stale saved
-     model setting;
-   - config `agents` has a `model` binding for an agent listed under
-     `.opencode/.disabled/agents/` — stale config binding;
-   - for an active agent, saved model and effective config model disagree
-     (`"inherit"` in `agents.json.models` and an absent `model` key in config
-     both mean inherit; any other difference is a mismatch, including a config
-     `model` binding with no matching saved setting);
-   - config has a `model` binding for an agent whose saved state says `inherit`
-     or has no saved entry.
-4. **Notify.** If any inconsistency is found, show a clear warning in the chosen
-   setup language in the summary (and after the separate category run), naming
-   the affected agent IDs and the reason, e.g.:
-   `WARNING: agent settings are inconsistent with active agents: new active agents without saved settings: accessibility-auditor; stale settings for disabled agents: build-orch, build-reasoning, build-fast. Run /setup-agents to update active agent models; stale bindings for disabled agents can be removed manually.`
-   Do not silently ignore it and do not auto-edit agent settings during
-   `/setup-flow`. If everything matches (or no agent settings exist), print no
-   warning.
+If `/setup-check` reports setup drift that should be applied to project files,
+tell the user they can run `/setup-sync`.

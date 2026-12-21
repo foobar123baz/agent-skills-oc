@@ -3,6 +3,7 @@
 ## Workflow Commands
 
 - Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden). `/setup-agents` is hidden until `/setup-flow` completes apply, then becomes available to configure models for the active agents.
+- `/setup-check` verifies consistency between `.opencode/.setup/` state, active/disabled skill/command/agent files, `FLOW.md`, and the effective config. `/setup-sync` applies the saved setup state to the project files (state → real). Both are shown by default (unless hidden with `/hide-setup`, revealed again with `/show-setup`) and report missing or incomplete setup configs. The portable setup state lives in `.opencode/.setup/` (`settings.json`, `flow.json`, `agents.json`): copy that folder into a clean kit project and run `/setup-sync` to bootstrap it.
 
 ## Skill Rules
 

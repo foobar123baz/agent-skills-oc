@@ -12,7 +12,7 @@ fi
 
 active_dir="$root/.opencode/commands"
 disabled_dir="$root/.opencode/.disabled/commands"
-setup_names=(setup-agents.md setup-flow.md)
+setup_names=(setup-agents.md setup-flow.md setup-check.md setup-sync.md)
 flow_state="$root/.opencode/.setup/flow.json"
 setup_agents_allowed=0
 if [ -f "$flow_state" ] && grep -Eq '"apply"[[:space:]]*:[[:space:]]*true' "$flow_state"; then
