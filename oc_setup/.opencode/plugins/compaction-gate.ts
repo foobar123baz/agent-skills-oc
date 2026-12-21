@@ -85,16 +85,12 @@ function fillTemplate(template: string, values: Record<string, string>): string 
   return result
 }
 
-function parseStringMap(text: string): FormStrings | null {
+function normalizeFormStrings(data: any): FormStrings | null {
   try {
-    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim()
-    const start = cleaned.indexOf("{")
-    const end = cleaned.lastIndexOf("}")
-    if (start === -1 || end === -1 || end <= start) return null
-    const data = JSON.parse(cleaned.slice(start, end + 1))
+    if (!data || typeof data !== "object") return null
     const result: any = {}
     for (const key of Object.keys(DEFAULT_FORM_STRINGS) as (keyof FormStrings)[]) {
-      const value = data?.[key]
+      const value = data[key]
       if (typeof value !== "string" || !value.trim()) return null
       result[key] = value.replace(/\s+/g, " ").trim()
     }
@@ -103,6 +99,47 @@ function parseStringMap(text: string): FormStrings | null {
     return result as FormStrings
   } catch {
     return null
+  }
+}
+
+function parseStringMap(text: string): FormStrings | null {
+  try {
+    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim()
+    const start = cleaned.indexOf("{")
+    const end = cleaned.lastIndexOf("}")
+    if (start === -1 || end === -1 || end <= start) return null
+    return normalizeFormStrings(JSON.parse(cleaned.slice(start, end + 1)))
+  } catch {
+    return null
+  }
+}
+
+function localeCachePath(dir: string): string {
+  return path.join(dir, ".opencode", ".setup", "compaction-forms.json")
+}
+
+function readLocaleCache(dir: string): Record<string, FormStrings> {
+  try {
+    const raw = JSON.parse(fs.readFileSync(localeCachePath(dir), "utf8"))
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {}
+    const result: Record<string, FormStrings> = {}
+    for (const [key, value] of Object.entries(raw)) {
+      const normalized = normalizeFormStrings(value)
+      if (normalized) result[key.trim().toLowerCase()] = normalized
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
+function writeLocaleCache(dir: string, entries: Record<string, FormStrings>): void {
+  try {
+    const target = localeCachePath(dir)
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(target, JSON.stringify(entries, null, 2) + "\n")
+  } catch (error) {
+    console.error("[oc.compaction-gate] failed to persist locale cache:", error)
   }
 }
 
@@ -161,31 +198,64 @@ export default Plugin.define({
       return { promise, cancel: () => { if (waiter) { clearTimeout(waiter.timer); waiters.delete(waiter) } } }
     }
 
+    const projectDir = ctx.location.directory
     const formStringsCache = new Map<string, FormStrings>()
+    const formStringsInflight = new Map<string, Promise<FormStrings>>()
+    let localeCacheLoaded = false
+
+    function loadLocaleCache(): void {
+      if (localeCacheLoaded) return
+      localeCacheLoaded = true
+      for (const [key, value] of Object.entries(readLocaleCache(projectDir))) {
+        if (!formStringsCache.has(key)) formStringsCache.set(key, value)
+      }
+    }
+
+    function cacheLanguageKey(language: string): string {
+      return language.trim().toLowerCase()
+    }
+
+    function saveLocaleEntry(key: string, strings: FormStrings): void {
+      formStringsCache.set(key, strings)
+      const entries = readLocaleCache(projectDir)
+      entries[key] = strings
+      writeLocaleCache(projectDir, entries)
+    }
 
     async function localizeFormStrings(sessionID: string, language: string): Promise<FormStrings> {
       if (!language || isEnglish(language)) return DEFAULT_FORM_STRINGS
-      const cacheKey = language.trim().toLowerCase()
+      const cacheKey = cacheLanguageKey(language)
+      loadLocaleCache()
       const cached = formStringsCache.get(cacheKey)
       if (cached) return cached
-      const generate = (ctx as any).experimental?.generate?.text || (ctx as any).generate?.text
-      if (typeof generate !== "function") return DEFAULT_FORM_STRINGS
+      const pending = formStringsInflight.get(cacheKey)
+      if (pending) return pending
+      const task = (async () => {
+        const generate = (ctx as any).experimental?.generate?.text || (ctx as any).generate?.text
+        if (typeof generate !== "function") return DEFAULT_FORM_STRINGS
+        try {
+          const session: any = unwrap(await ctx.session.get({ sessionID }))
+          const model = session?.model ? { providerID: session.model.providerID, id: session.model.id } : null
+          if (!model?.providerID || !model?.id) return DEFAULT_FORM_STRINGS
+          const prompt = `Translate the values of this JSON object into ${language} for an OpenCode TUI form. Keep the keys exactly as they are, keep the placeholders {{cmd}} and {{target}} exactly as they are, and return ONLY a valid JSON object with the same keys and translated string values. Do not explain anything.\n\n${JSON.stringify(DEFAULT_FORM_STRINGS)}`
+          const response: any = await Promise.race([
+            generate({ model, prompt }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("translation timeout")), 8000)),
+          ])
+          const translated = parseStringMap(String(response?.text || ""))
+          if (!translated) return DEFAULT_FORM_STRINGS
+          saveLocaleEntry(cacheKey, translated)
+          return translated
+        } catch (error) {
+          console.error("[oc.compaction-gate] form localization failed, using English:", error)
+          return DEFAULT_FORM_STRINGS
+        }
+      })()
+      formStringsInflight.set(cacheKey, task)
       try {
-        const session: any = unwrap(await ctx.session.get({ sessionID }))
-        const model = session?.model ? { providerID: session.model.providerID, id: session.model.id } : null
-        if (!model?.providerID || !model?.id) return DEFAULT_FORM_STRINGS
-        const prompt = `Translate the values of this JSON object into ${language} for an OpenCode TUI form. Keep the keys exactly as they are, keep the placeholders {{cmd}} and {{target}} exactly as they are, and return ONLY a valid JSON object with the same keys and translated string values. Do not explain anything.\n\n${JSON.stringify(DEFAULT_FORM_STRINGS)}`
-        const response: any = await Promise.race([
-          generate({ model, prompt }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("translation timeout")), 8000)),
-        ])
-        const translated = parseStringMap(String(response?.text || ""))
-        if (!translated) return DEFAULT_FORM_STRINGS
-        formStringsCache.set(cacheKey, translated)
-        return translated
-      } catch (error) {
-        console.error("[oc.compaction-gate] form localization failed, using English:", error)
-        return DEFAULT_FORM_STRINGS
+        return await task
+      } finally {
+        formStringsInflight.delete(cacheKey)
       }
     }
 
@@ -290,6 +360,27 @@ export default Plugin.define({
         console.error("[oc.compaction-gate] failed to switch agent to", target, error)
       }
     }
+
+    await ctx.session.hook("context", (event: any) => {
+      try {
+        const language = readFormLanguage(projectDir)
+        if (!language || isEnglish(language)) return
+        const cacheKey = cacheLanguageKey(language)
+        loadLocaleCache()
+        if (formStringsCache.has(cacheKey) || formStringsInflight.has(cacheKey)) return
+        void (async () => {
+          try {
+            const session: any = unwrap(await ctx.session.get({ sessionID: event.sessionID }))
+            if (session?.parentID) return
+            await localizeFormStrings(event.sessionID, language)
+          } catch (error) {
+            console.error("[oc.compaction-gate] locale prewarm failed:", error)
+          }
+        })()
+      } catch (error) {
+        console.error("[oc.compaction-gate] locale prewarm check failed:", error)
+      }
+    })
 
     await ctx.session.hook("prompt", async (event: any) => {
       const text: string = event.prompt?.text || ""

@@ -191,6 +191,9 @@ Language behavior:
 - Custom value (e.g. `"English"`, `"Русский"`): use that fixed language for
   setup questions, option descriptions, summaries, and replies unless the user
   explicitly asks to switch or change it; ignore `.as_task/language.json`.
+  Non-English custom/saved languages pre-generate the compaction form variants
+  into `.opencode/.setup/compaction-forms.json` automatically; all generated
+  languages stay cached in the project.
 
 Read `.opencode/.setup/settings.json` (migrate a legacy `language` from
 `flow.json` if missing):
