@@ -2,7 +2,7 @@
 
 ## Workflow Commands
 
-- Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden).
+- Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden). `/setup-agents` is hidden until `/setup-flow` completes apply, then becomes available to configure models for the active agents.
 
 ## Skill Rules
 

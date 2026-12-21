@@ -128,8 +128,9 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   lack newly shipped skills: treat those as new/unconfigured (see Step 3) and
   preserve old values.
 - Workflow commands are shipped disabled by default; before setup only
-  `/setup-flow` and `/hide-setup`/`/show-setup` are active. `commands.enabled` and
-  `commands.disabled` track all
+  `/setup-flow` and `/hide-setup`/`/show-setup` are active. `/setup-agents` is
+  hidden until `/setup-flow` completes apply, then enabled for configuring models
+  of the active agents. `commands.enabled` and `commands.disabled` track all
   workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`,
   `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`).
 - `build.run_mode` accepts `auto`, `manual`, or `ask` and applies to all build
@@ -283,6 +284,8 @@ actually changed. If the user explicitly toggled commands in the Commands stage,
 preserve those command choices when only roles are reconfigured. Do not change
 other skill directories when only roles are being reconfigured. Update
 `commands.enabled` / `commands.disabled` to match the resulting command files.
+If the active agent set changed (for example `web-performance-auditor` was
+enabled or disabled), remind the user to rerun `/setup-agents`.
 
 ## Step 3 — Stage `skills`
 
@@ -463,6 +466,8 @@ silently skipping.
   changes in this run; the Commands stage (Step 5) remains authoritative for
   explicit command toggles. Update `commands.enabled` / `commands.disabled` to
   match the resulting command files.
+- If active agent files changed (`accessibility-auditor`,
+  `web-performance-auditor`), remind the user to rerun `/setup-agents`.
 
 Save `skills.enabled_core`, `skills.disabled_core`,
 `skills.enabled_non_core`, `skills.disabled_non_core`; set `steps.skills = true`;
@@ -516,13 +521,15 @@ Rules:
 
 Save `build.mode` and `build.run_mode`; update `commands.enabled` /
 `commands.disabled` to match the resulting build command files; set
-`steps.build = true`; save `.opencode/.setup/flow.json`.
+`steps.build = true`; save `.opencode/.setup/flow.json`. If build agent files
+changed (for example `Only /build` disables `build-orch`/`build-reasoning`/
+`build-fast`), remind the user to rerun `/setup-agents`.
 
 ## Step 5 — Stage `commands`
 
 Workflow commands are shipped disabled by default; only `/setup-flow` and
-`/hide-setup`/`/show-setup` are active in the kit. Inspect the actual workflow
-command files in
+`/hide-setup`/`/show-setup` are active in the kit (`/setup-agents` becomes
+active when setup applies). Inspect the actual workflow command files in
 `.opencode/commands/` and `.opencode/.disabled/commands/` (ignore setup
 commands).
 
@@ -683,8 +690,13 @@ later stage.
    - Backup an existing config before modifying it; for JSONC preserve comments
      and use targeted edits instead of rewriting.
    - Validate plain JSON (`python3 -m json.tool opencode.json >/dev/null`).
-4. Set `steps.apply = true`, update `updated_at`, save
+4. Enable `/setup-agents` for the now-known active agent set: if
+   `.opencode/.disabled/commands/setup-agents.md` exists, move it to
+   `.opencode/commands/setup-agents.md`; if already active, leave it.
+5. Set `steps.apply = true`, update `updated_at`, save
    `.opencode/.setup/flow.json`.
-5. Print a summary in the chosen setup language: roles, active/disabled skills,
+6. Print a summary in the chosen setup language: roles, active/disabled skills,
    build mode/run mode, enabled/disabled commands, commit policy/format/granularity/pre-commit checks/commit_tests,
-   changed file paths, backup path if any. Mention config reloads live.
+   changed file paths, backup path if any. Tell the user to run `/setup-agents`
+   next if `agents.json` is not applied yet; if active agents changed during a
+   reconfigure, remind them to rerun `/setup-agents`. Mention config reloads live.

@@ -13,6 +13,11 @@ fi
 active_dir="$root/.opencode/commands"
 disabled_dir="$root/.opencode/.disabled/commands"
 setup_names=(setup-agents.md setup-flow.md)
+flow_state="$root/.opencode/.setup/flow.json"
+setup_agents_allowed=0
+if [ -f "$flow_state" ] && grep -Eq '"apply"[[:space:]]*:[[:space:]]*true' "$flow_state"; then
+  setup_agents_allowed=1
+fi
 
 case "$mode" in
   hide|show) ;;
@@ -30,6 +35,9 @@ for name in "${setup_names[@]}"; do
     moved+=("/${name%.md}")
     changed=1
   elif [ "$mode" = "show" ] && [ -f "$disabled_dir/$name" ]; then
+    if [ "$name" = "setup-agents.md" ] && [ "$setup_agents_allowed" -eq 0 ]; then
+      continue
+    fi
     mv "$disabled_dir/$name" "$active_dir/$name"
     moved+=("/${name%.md}")
     changed=1
@@ -41,6 +49,8 @@ if [ "$changed" -eq 0 ]; then
   for name in "${setup_names[@]}"; do
     if [ "$mode" = "hide" ]; then
       [ -f "$disabled_dir/$name" ] || missing=1
+    elif [ "$name" = "setup-agents.md" ] && [ "$setup_agents_allowed" -eq 0 ]; then
+      [ -f "$active_dir/$name" ] || [ -f "$disabled_dir/$name" ] || missing=1
     else
       [ -f "$active_dir/$name" ] || missing=1
     fi

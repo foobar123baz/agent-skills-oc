@@ -4,6 +4,10 @@ description: Interactively configure or reconfigure model and effort bindings fo
 
 Configure all agents in this project interactively.
 
+Run this after `/setup-flow` so the active agent roster matches the selected
+roles, skills, and build mode. If roles, skills, or build mode change later,
+rerun `/setup-agents` to configure newly active agents.
+
 User arguments (may be empty): $ARGUMENTS
 
 If arguments are provided, treat them as the user's inline request/preferences:
