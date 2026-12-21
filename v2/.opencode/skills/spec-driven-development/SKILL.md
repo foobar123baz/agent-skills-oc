@@ -68,6 +68,8 @@ Build order: identity → billing, notifications → reporting
 
 ### Phase 1: Specify
 
+If the `interview-me` skill is enabled (`.opencode/skills/interview-me/SKILL.md` exists, not under `.disabled/`) and the request is underspecified (missing who / why / success / binding constraint), load and follow `interview-me` first. Wait for explicit intent confirmation, then continue with Phase 1 below. If the ask is clear or `interview-me` is disabled, skip it and proceed directly.
+
 Start with a high-level vision. Ask the human clarifying questions until requirements are concrete.
 
 **Surface assumptions immediately.** Before writing any spec content, list what you're assuming:

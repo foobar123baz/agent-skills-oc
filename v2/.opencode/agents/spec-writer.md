@@ -27,6 +27,10 @@ it.
 
 ## Workflow
 
+### Optional intent interview
+
+Before Phase 1, if the `interview-me` skill is enabled (`.opencode/skills/interview-me/SKILL.md` exists, not under `.disabled/`) and the request is underspecified (missing who / why / success / binding constraint), load and follow `interview-me` first. Wait for explicit intent confirmation, then continue with Phase 1. If the ask is clear or `interview-me` is disabled, skip it.
+
 ### Phase 1: Gather requirements
 
 1. Read the user's request carefully

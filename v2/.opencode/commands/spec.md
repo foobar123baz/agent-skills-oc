@@ -3,6 +3,14 @@ description: (Step 0) Write a structured spec with reflection + task complexity 
 agent: spec-writer
 ---
 
+!`d="$PWD"; while [ "$d" != "/" ] && [ ! -f "$d/.opencode/scripts/setup-status.sh" ]; do d=$(dirname "$d"); done; if [ -f "$d/.opencode/scripts/setup-status.sh" ]; then bash "$d/.opencode/scripts/setup-status.sh" "$d"; else echo "SETUP_STATUS: not_configured — run /setup-flow before using this command."; fi`
+
+If that output starts with `SETUP_STATUS: not_configured`, stop immediately and tell the user to run the missing setup command(s) named in that line (`/setup-flow` and/or `/setup-agents`) first — do not start this command's workflow.
+
+## Optional intent interview
+
+If the `interview-me` skill is enabled (`.opencode/skills/interview-me/SKILL.md` exists, not under `.disabled/`) and the request is underspecified (missing who / why / success / binding constraint), load and follow `interview-me` first. Wait for explicit intent confirmation, then continue with this spec workflow. If the ask is clear or `interview-me` is disabled, skip it and ask clarifying questions as usual.
+
 Write a structured spec for: $ARGUMENTS
 
 Follow the `spec-writer` agent workflow and the `spec-driven-development` skill.
