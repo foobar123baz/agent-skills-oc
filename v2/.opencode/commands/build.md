@@ -2,6 +2,11 @@
 description: (Step 2) Implement pending tasks incrementally in the current agent — build, test, verify, commit (honours FLOW.md run_mode)
 ---
 
+!`d="$PWD"; while [ "$d" != "/" ] && [ ! -f "$d/.opencode/scripts/setup-status.sh" ]; do d=$(dirname "$d"); done; if [ -f "$d/.opencode/scripts/setup-status.sh" ]; then bash "$d/.opencode/scripts/setup-status.sh" "$d"; else echo "SETUP_STATUS: not_configured — run /setup-flow before using this command."; fi`
+
+If that output starts with `SETUP_STATUS: not_configured`, stop immediately and tell the user to run the missing setup command(s) named in that line (`/setup-flow` and/or `/setup-agents`) first — do not start this command's workflow.
+
+
 Load and follow the `incremental-implementation` and `test-driven-development` skills.
 
 Read `.opencode/FLOW.md` if present for run mode, commit policy, message format, granularity, pre-commit checks, and `commit_tests`.
