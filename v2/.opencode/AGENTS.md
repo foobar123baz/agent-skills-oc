@@ -10,7 +10,7 @@
 
 When the user's intent is clear, map it to the right skill immediately:
 
-- New feature / functionality → `spec-driven-development` → `/plan` → `/build`
+- New feature / functionality → `spec-driven-development` → `/plan` → `/build` (or `/build-orch` if configured)
 - Planning / task breakdown → `planning-and-task-breakdown`
 - Bug / failure / unexpected behavior → `debugging-and-error-recovery`
 - Code review → `code-review-and-quality`
@@ -19,16 +19,20 @@ When the user's intent is clear, map it to the right skill immediately:
 
 ## Git Commit Rules
 
-- Never run `git commit` automatically — only when the user explicitly asks,
-  or when the user chose the commit policy in `/build`
-- At the end of BUILD/VERIFY phase (when no `/build` policy is active):
-  analyze diff, draft commit message, present three options:
-  1. Commit with the proposed text
-  2. Skip commit
-  3. Use custom text (user types their message)
-- Commit message: ONE short line, no body
-- Format: `<type>: <lowercase_imperative_description>`, no period at end
-- Types: feat, fix, refactor, chore, docs, style, test
+- Read `.opencode/FLOW.md` if it exists: it defines the commit policy
+  (`never` / `ask-each-commit` / `auto` / `decide-before-build`), granularity,
+  pre-commit checks, and message format. Follow it.
+- If no FLOW.md policy is configured: never run `git commit` automatically —
+  only when the user explicitly asks; at the end of BUILD/VERIFY, draft a
+  message and ask (Commit / Skip / Custom message).
+- Commit message format:
+  - `git-history` in FLOW.md → follow the style of recent commits in `git log`;
+  - custom format in FLOW.md → use the configured pattern;
+  - unresolved format (e.g. no git commits yet) → ask before the first commit
+    and record the choice in FLOW.md;
+  - fallback when no FLOW.md: one short line,
+    `<type>: <lowercase_imperative_description>`, no period; types: feat, fix,
+    refactor, chore, docs, style, test.
 
 ## Anti-Rationalization
 
