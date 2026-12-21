@@ -269,7 +269,7 @@ Ask one group question with `multiple: true`:
 - Backend + Frontend together = fullstack; no separate Fullstack option.
 - If the user types a custom role via the free-form answer, treat it as a custom
   role (`context-engineering`, `doubt-driven-development`,
-  `source-driven-development` + core).
+  `source-driven-development`, `interview-me` + core).
 - If user selects no group, ask again.
 
 Save `roles.groups`, `roles.roles`, `roles.roles_by_group`; set
