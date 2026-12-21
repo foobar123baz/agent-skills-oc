@@ -7,7 +7,7 @@ Configure this project's workflow interactively.
 User arguments (may be empty): $ARGUMENTS
 
 Interpret `$ARGUMENTS` as inline preferences (roles, groups, skills, build mode,
-commit policy, format, language). Use them to pre-fill answers and skip
+run mode, commit policy, commit_tests, format, language). Use them to pre-fill answers and skip
 questions that are already unambiguous. For language: if `$ARGUMENTS` names or
 clearly uses a language, use it and update saved language; otherwise use the
 saved language if present; if no language is saved, ask Step 0 first.
@@ -89,11 +89,12 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
     "enabled_non_core": [],
     "disabled_non_core": []
   },
-  "build": { "mode": "both | build | build-orch" },
+  "build": { "mode": "both | build | build-orch", "run_mode": "auto" },
   "commit": {
     "policy": "never | ask-each-commit | auto | decide-before-build",
     "granularity": "task | phase",
     "require_checks": true,
+    "commit_tests": false,
     "format": "git-history | custom",
     "format_pattern": "",
     "format_unresolved": false,
@@ -111,6 +112,14 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
 - Never store secrets in state files.
 - Legacy files may have `language` inside `flow.json`; if `settings.json` is
   missing, migrate that value into `settings.json` and use it.
+- When loading an existing `flow.json`, fill missing fields with defaults in
+  memory and persist them on the next save: `build.run_mode` defaults to `auto`;
+  `commit.commit_tests` defaults to `false`. Never delete state files or reset
+  existing fields. Existing skill arrays may lack newly shipped skills: treat
+  those as new/unconfigured (see Step 3) and preserve old values.
+- `build.run_mode` accepts `auto`, `manual`, or `ask` and applies to all build
+  workflows (`/build`, `/build auto`, `/build-orch`). `commit.commit_tests` is
+  boolean (`false | true`) and is a hard override for staging/committing tests.
 - Primary setup is considered completed when `flow.json` has
   `steps.apply === true` (and `.opencode/FLOW.md` exists).
 
@@ -145,7 +154,8 @@ exists), and `.opencode/FLOW.md` (if it exists). Also inspect actual directories
 - `.opencode/agents/` and `.opencode/.disabled/agents/`
 
 Show a compact summary of already saved/configured values: roles,
-enabled/disabled skills, build mode, commit policy/format, language.
+enabled/disabled skills, build mode/run mode, commit policy/format/commit_tests,
+language.
 
 ### If state exists with pending stages (`steps.apply` not all true)
 
@@ -192,14 +202,17 @@ menu until the user chooses `Done` or dismisses/cancels:
      menu loop (show updated summary). Repeat until `Done`/cancel.
    - Category mapping:
      - `Language` → ask the Step 0 language question again, save `settings.json`;
-     - `Roles` → Step 2, update roles in state and FLOW.md; leave skills as-is
-       (user can separately adjust skills afterwards);
+     - `Roles` → Step 2, update roles in state and FLOW.md; sync the `/webperf`
+       companion assets based on the updated roles (see "Companion assets" in
+       Step 3); leave skills as-is (user can separately adjust skills afterwards);
      - `Role-specific skills` → Step 3 non-core customization using current
-       roles; update skill dirs, state, FLOW.md;
-     - `Core skills` → Step 3 core customization; update skill dirs, state,
-       FLOW.md;
-     - `Build workflow` → Step 4; move files/update state/FLOW.md;
-     - `Commit policy` → Step 5; update state/FLOW.md/config.
+       roles; update skill dirs, companion assets, state, FLOW.md;
+     - `Core skills` → Step 3 core customization; update skill dirs, companion
+       assets, state, FLOW.md;
+     - `Build workflow` → Step 4; move files/update state/FLOW.md (mode and run
+       mode);
+     - `Commit policy` → Step 5; update state/FLOW.md/config (including
+       `commit_tests`).
 4. `Done — exit`: stop, no further changes.
 
 ### If no state file exists but `.opencode/FLOW.md` exists
@@ -244,6 +257,12 @@ Ask one group question with `multiple: true`:
 Save `roles.groups`, `roles.roles`, `roles.roles_by_group`; set
 `steps.roles = true`; save `.opencode/.setup/flow.json`.
 
+Then sync the `/webperf` companion assets based on the selected roles (see
+"Companion assets" in Step 3): enable `web-performance-auditor` and `/webperf`
+when roles include `Frontend`, `Mobile`, `Manual QA`, or `QA Automation`;
+otherwise move them back to `.opencode/.disabled/`. Do not change other skill
+directories when only roles are being reconfigured.
+
 ## Step 3 — Stage `skills`
 
 Inspect actual skill directories to know current enabled/disabled state.
@@ -257,78 +276,92 @@ Inspect actual skill directories to know current enabled/disabled state.
 **Recommended non-core skills** (union across selected roles; deduplicated):
 
 - `Backend`: `api-and-interface-design`, `code-simplification`,
-  `context-engineering`, `documentation-and-adrs`,
-  `doubt-driven-development`, `performance-optimization`,
-  `security-and-hardening`, `source-driven-development`,
-  `deprecation-and-migration`
-- `Frontend`: `api-and-interface-design`,
-  `browser-testing-with-devtools`, `code-simplification`,
-  `context-engineering`, `documentation-and-adrs`,
-  `doubt-driven-development`, `frontend-ui-engineering`,
+  `constraint-driven-development`, `context-engineering`,
+  `deprecation-and-migration`, `documentation-and-adrs`,
+  `doubt-driven-development`, `observability-and-instrumentation`,
   `performance-optimization`, `security-and-hardening`,
   `source-driven-development`
-- `Mobile`: `api-and-interface-design`, `code-simplification`,
+- `Frontend`: `accessibility-engineering`, `api-and-interface-design`,
+  `browser-testing-with-devtools`, `code-simplification`,
+  `constraint-driven-development`, `context-engineering`,
+  `documentation-and-adrs`, `doubt-driven-development`,
+  `frontend-ui-engineering`, `performance-optimization`,
+  `security-and-hardening`, `source-driven-development`
+- `Mobile`: `accessibility-engineering`, `api-and-interface-design`,
+  `code-simplification`, `constraint-driven-development`,
   `context-engineering`, `documentation-and-adrs`,
   `doubt-driven-development`, `frontend-ui-engineering`,
   `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
-- `System`: `code-simplification`, `context-engineering`,
-  `documentation-and-adrs`, `doubt-driven-development`,
+- `System`: `code-simplification`, `constraint-driven-development`,
+  `context-engineering`, `documentation-and-adrs`,
+  `doubt-driven-development`, `observability-and-instrumentation`,
   `performance-optimization`, `security-and-hardening`,
   `source-driven-development`
 - `Data/ML`: `api-and-interface-design`, `code-simplification`,
-  `context-engineering`, `documentation-and-adrs`,
-  `doubt-driven-development`, `performance-optimization`,
+  `constraint-driven-development`, `context-engineering`,
+  `documentation-and-adrs`, `doubt-driven-development`,
+  `observability-and-instrumentation`, `performance-optimization`,
   `security-and-hardening`, `source-driven-development`
-- `Manual QA`: `browser-testing-with-devtools`, `context-engineering`,
+- `Manual QA`: `accessibility-engineering`,
+  `browser-testing-with-devtools`, `context-engineering`,
   `documentation-and-adrs`, `doubt-driven-development`,
   `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`
-- `QA Automation`: `api-and-interface-design`,
-  `browser-testing-with-devtools`, `ci-cd-and-automation`,
-  `code-simplification`, `context-engineering`,
+- `QA Automation`: `accessibility-engineering`,
+  `api-and-interface-design`, `browser-testing-with-devtools`,
+  `ci-cd-and-automation`, `code-simplification`,
+  `constraint-driven-development`, `context-engineering`,
   `deprecation-and-migration`, `documentation-and-adrs`,
-  `doubt-driven-development`, `performance-optimization`,
-  `security-and-hardening`, `shipping-and-launch`,
-  `source-driven-development`
+  `doubt-driven-development`, `observability-and-instrumentation`,
+  `performance-optimization`, `security-and-hardening`,
+  `shipping-and-launch`, `source-driven-development`
 - `Infra/SRE`: `ci-cd-and-automation`, `code-simplification`,
-  `context-engineering`, `deprecation-and-migration`,
-  `documentation-and-adrs`, `doubt-driven-development`,
+  `constraint-driven-development`, `context-engineering`,
+  `deprecation-and-migration`, `documentation-and-adrs`,
+  `doubt-driven-development`, `observability-and-instrumentation`,
   `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
 - `CI/CD & Release`: `ci-cd-and-automation`, `code-simplification`,
-  `context-engineering`, `deprecation-and-migration`,
-  `documentation-and-adrs`, `doubt-driven-development`,
+  `constraint-driven-development`, `context-engineering`,
+  `deprecation-and-migration`, `documentation-and-adrs`,
+  `doubt-driven-development`, `observability-and-instrumentation`,
   `performance-optimization`, `security-and-hardening`,
   `shipping-and-launch`, `source-driven-development`
 - `Cloud/Platform`: `api-and-interface-design`,
-  `ci-cd-and-automation`, `code-simplification`, `context-engineering`,
+  `ci-cd-and-automation`, `code-simplification`,
+  `constraint-driven-development`, `context-engineering`,
   `deprecation-and-migration`, `documentation-and-adrs`,
-  `doubt-driven-development`, `performance-optimization`,
-  `security-and-hardening`, `shipping-and-launch`,
-  `source-driven-development`
+  `doubt-driven-development`, `observability-and-instrumentation`,
+  `performance-optimization`, `security-and-hardening`,
+  `shipping-and-launch`, `source-driven-development`
 - `System/Business Analyst`: `api-and-interface-design`,
   `context-engineering`, `documentation-and-adrs`,
-  `doubt-driven-development`, `idea-refine`,
+  `doubt-driven-development`, `idea-refine`, `interview-me`,
   `source-driven-development`
 - `Data Analyst`: `code-simplification`, `context-engineering`,
   `documentation-and-adrs`, `doubt-driven-development`, `idea-refine`,
-  `performance-optimization`, `security-and-hardening`,
+  `interview-me`, `performance-optimization`, `security-and-hardening`,
   `source-driven-development`
 - `Product Analyst`: `context-engineering`, `documentation-and-adrs`,
-  `doubt-driven-development`, `idea-refine`,
+  `doubt-driven-development`, `idea-refine`, `interview-me`,
   `performance-optimization`, `security-and-hardening`,
   `source-driven-development`
 - custom free-form role: `context-engineering`,
   `doubt-driven-development`, `source-driven-development` (plus core)
 
-All other non-core skills are recommended disabled.
+All other non-core skills are recommended disabled. The 4 newly shipped skills
+start in `.opencode/skills/.disabled/`; enable them through this stage when
+recommended for the selected roles (or via customization). If an existing
+`flow.json` lacks these new skill IDs in its enabled/disabled arrays, show them
+as new/unconfigured with their recommended status, preserve old arrays, and
+record final status only after the user accepts/applies or customizes.
 
 Before showing the table, display the skills location so the user can read more
 details: `.opencode/skills/<id>/SKILL.md` (and for disabled skills
 `.opencode/skills/.disabled/<id>/SKILL.md`).
 
-Build the proposed full table of all 22 skills and show it to the user. Read
+Build the proposed full table of all 26 skills and show it to the user. Read
 each skill's `SKILL.md` frontmatter `description` and include a **short
 one-line description** for every skill in the table, alongside status and reason
 (core / role / not needed). Example columns:
@@ -343,7 +376,7 @@ Ask via `question`:
 3. `Customize core skills`
 4. `Cancel — keep current skills`
 
-- **Customize role-specific skills:** ask all 14 non-core skills in one
+- **Customize role-specific skills:** ask all 18 non-core skills in one
   `question` call (`questions` array). For every skill include its short
   description in the question text or option description, with options `Enable`
   and `Disable` (recommended choice first and marked in description). Headers =
@@ -364,22 +397,73 @@ Create `.opencode/skills/.disabled/` if needed. Never move or delete the
 `.disabled` directory itself. If a skill is missing, report it instead of
 silently skipping.
 
+### Companion assets for new skills
+
+After applying skill directory moves (and after Roles updates for `/webperf`),
+sync the companion agent/command files. Use `.opencode/agents/` /
+`.opencode/.disabled/agents/` and `.opencode/commands/` /
+`.opencode/.disabled/commands/`; create `.opencode/.disabled/agents/` and
+`.opencode/.disabled/commands/` if needed. Never move or delete the `.disabled`
+directories themselves. If an expected file is missing, report it instead of
+silently skipping.
+
+- `accessibility-engineering`:
+  - enabled (active under `.opencode/skills/`) → ensure
+    `.opencode/.disabled/agents/accessibility-auditor.md` is moved to
+    `.opencode/agents/accessibility-auditor.md` and
+    `.opencode/.disabled/commands/a11y.md` is moved to
+    `.opencode/commands/a11y.md` (if already active, leave them).
+  - disabled (under `.opencode/skills/.disabled/`) → move
+    `.opencode/agents/accessibility-auditor.md` to
+    `.opencode/.disabled/agents/` and `.opencode/commands/a11y.md` to
+    `.opencode/.disabled/commands/`.
+- `constraint-driven-development`:
+  - enabled → ensure `.opencode/commands/constraints.md` is active (move from
+    `.opencode/.disabled/commands/constraints.md` if needed).
+  - disabled → move `.opencode/commands/constraints.md` to
+    `.opencode/.disabled/commands/`.
+- `web-performance-auditor` + `/webperf`:
+  - enabled when selected roles include any of `Frontend`, `Mobile`,
+    `Manual QA`, `QA Automation` (from `roles.roles`): move
+    `.opencode/.disabled/agents/web-performance-auditor.md` to
+    `.opencode/agents/` and `.opencode/.disabled/commands/webperf.md` to
+    `.opencode/commands/`.
+  - otherwise move `.opencode/agents/web-performance-auditor.md` back to
+    `.opencode/.disabled/agents/` and `.opencode/commands/webperf.md` back to
+    `.opencode/.disabled/commands/`.
+  - run this check after Roles updates and after Skills changes.
+
 Save `skills.enabled_core`, `skills.disabled_core`,
 `skills.enabled_non_core`, `skills.disabled_non_core`; set `steps.skills = true`;
-save `.opencode/.setup/flow.json`.
+save `.opencode/.setup/flow.json` (include the new skills in the appropriate
+enabled/disabled arrays after applying; never drop existing entries).
 
 ## Step 4 — Stage `build`
 
-Ask one `question`:
+Ask two `question`s (can be sent in one `question` call with two questions):
 
-- header: `Build workflow`
-- question: `Which build workflow should be active?`
-- options:
-  - `Both — /build and /build-orch` (single-agent + orchestrated)
-  - `Only /build — single-agent, no subagents`
-  - `Only /build-orch — orchestrated with subagents`
+1. **Build workflow** (`build.mode` — only controls which commands/agents are
+   active; applies to both `/build` and `/build-orch`):
+   - header: `Build workflow`
+   - question: `Which build workflow should be active?`
+   - options:
+     - `Both — /build and /build-orch` (single-agent + orchestrated)
+     - `Only /build — single-agent, no subagents`
+     - `Only /build-orch — orchestrated with subagents`
 
-Apply by moving files between active dirs and `.opencode/.disabled/` (outside
+2. **Build run mode** (`build.run_mode` — applies to ALL build workflows;
+   default/recommended `auto`):
+   - header: `Build run mode`
+   - question: `How should build workflows continue between pending tasks?`
+   - options:
+     - `Auto — run all pending tasks without stopping between tasks (Recommended/default)` — stop only for blockers, high-risk/irreversible work, or spec ambiguity
+     - `Manual — one task per invocation, then stop`
+     - `Ask — after each completed task, use the question tool to ask whether to continue or stop`
+
+Existing `flow.json` without `build.run_mode` defaults to `auto`; preserve all
+other existing build fields and state files.
+
+Apply build mode by moving files between active dirs and `.opencode/.disabled/` (outside
 scanned `commands/` and `agents/` directories; create dirs as needed):
 
 - Active command files: `.opencode/commands/build.md`,
@@ -399,7 +483,8 @@ Rules:
 - `Only /build-orch` — ensure `build-orch.md` command and all 3 build agents
   active; move `build.md` command to `.opencode/.disabled/commands/`.
 
-Save `build.mode`; set `steps.build = true`; save `.opencode/.setup/flow.json`.
+Save `build.mode` and `build.run_mode`; set `steps.build = true`; save
+`.opencode/.setup/flow.json`.
 
 ## Step 5 — Stage `commit`
 
@@ -409,6 +494,17 @@ Ask via `question` for the policy:
 - `Ask each commit — ask before every commit`
 - `Auto-commit — commit automatically after passed work`
 - `Decide before implementation — ask at the start of each build run which policy to use (never / ask each commit / auto)`
+
+Also ask via `question` for **Commit tests?** (always; default/recommended No):
+
+- `No — do not commit test files (Recommended/default)` → `commit_tests: false`
+- `Yes — commit test files normally` → `commit_tests: true`
+
+Store `commit.commit_tests` as a boolean (`false` or `true`; missing in an
+existing state file defaults to `false`, preserving all other state). This is a
+hard override: when false, test files or changes to them are never staged or
+committed regardless of commit policy/TDD/skill instructions; when true, tests
+commit normally.
 
 If policy is not `Never`, also ask:
 
@@ -433,7 +529,8 @@ If policy is `Decide before implementation`, build agents ask at the start of
 each run via `question`: `Never` / `Ask each commit` / `Auto-commit`; format,
 granularity, and pre-commit checks come from FLOW.md.
 
-Save `commit` fields; set `steps.commit = true`; save `.opencode/.setup/flow.json`.
+Save `commit` fields (including `commit_tests`); set `steps.commit = true`; save
+`.opencode/.setup/flow.json`.
 
 ## Step 6 — Stage `apply`
 
@@ -456,12 +553,14 @@ Disabled: ...
 
 ## Build workflow
 mode: both | build | build-orch
-commands: /build, /build-orch (or the single active one)
+run_mode: auto | manual | ask
+commands: /build, /build-orch (or the single active one; /build accepts one-run overrides auto|manual|ask)
 
 ## Commit policy
 policy: never | ask-each-commit | auto | decide-before-build
 granularity: task | phase
 require_checks: true | false
+commit_tests: false | true
 format: git-history | custom
 format_pattern: ...
 format_unresolved: false | true
@@ -481,5 +580,5 @@ later stage.
 4. Set `steps.apply = true`, update `updated_at`, save
    `.opencode/.setup/flow.json`.
 5. Print a summary in the chosen setup language: roles, active/disabled skills,
-   build mode, commit policy/format/granularity/pre-commit checks, changed file
-   paths, backup path if any. Mention config reloads live.
+   build mode/run mode, commit policy/format/granularity/pre-commit checks/commit_tests,
+   changed file paths, backup path if any. Mention config reloads live.

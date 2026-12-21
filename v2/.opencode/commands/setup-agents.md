@@ -66,6 +66,11 @@ Agent answers are persisted in `.opencode/.setup/agents.json`:
 - Do not store secrets/API keys in state files.
 - Legacy files may still have a `language` key inside `agents.json`; if
   `settings.json` is missing, migrate that value into `settings.json` and use it.
+- Existing `agents.json` may lack model keys for agents newly enabled in the
+  kit (for example `web-performance-auditor` or `accessibility-auditor` after
+  `/setup-flow`): treat missing entries as `inherit`, preserve all existing
+  entries/keys and state files, and offer to configure the new active agents on
+  the next run. Never delete state files or reset existing models.
 
 ## Agents to configure
 
@@ -84,6 +89,8 @@ Current kit roles (adjust if the project differs):
 | `code-reviewer` | Five-axis code review persona (subagent) |
 | `security-auditor` | Security review persona (subagent) |
 | `test-engineer` | Test coverage persona (subagent) |
+| `web-performance-auditor` | Web performance audit persona (subagent; shipped disabled in `.opencode/.disabled/agents/`, enabled via `/setup-flow` with `/webperf`) |
+| `accessibility-auditor` | Accessibility audit persona (subagent; shipped disabled in `.opencode/.disabled/agents/`, enabled via `/setup-flow` with `/a11y`) |
 
 A model value is `provider/model` or `provider/model#variant` (variant is the
 effort/thinking level such as `low`, `medium`, `high`, `max`), or `inherit`
@@ -197,8 +204,12 @@ context/output limits, and cost. Explain why models are recommended per role:
   (`high`/`max` or similar); prefer large context and strong reasoning.
 - `build-fast`: MUST have tools; prefer fast/cheap models and low/no effort
   (`medium`/`low`/`none` if available).
-- `code-reviewer`, `security-auditor`, `test-engineer`: MUST have tools;
+- `code-reviewer`, `security-auditor`, `test-engineer`,
+  `web-performance-auditor`, `accessibility-auditor`: MUST have tools;
   prefer strong reasoning models with medium/high effort, or `inherit`.
+  `web-performance-auditor` and `accessibility-auditor` are configured only
+  when active (enabled via `/setup-flow`); otherwise they stay in
+  `.opencode/.disabled/agents/` and are skipped by discovery.
 
 For each role build 3–5 options from tool-capable models, using
 `provider/model#variant` only with variants that exist for that model. Put the
@@ -210,7 +221,8 @@ do not add a separate custom option. Tell the user they can type any
 - If editing one agent: ask which agent, then ask model+effort for it (current
   value first, then suggestions, then `inherit`).
 - Otherwise ask all active-agent questions in one `question` call, current
-  values first when editing all.
+  values first when editing all. Agents absent from saved `models` (for example
+  newly enabled personas) default to current value `inherit`.
 
 Free-form handling:
 
@@ -242,7 +254,8 @@ and continue.
 5. Update the `agents` map from saved `models`:
    - model value → `"model": "<value>"`
    - `"inherit"` → remove `model` key for that agent, keep other fields
-   - preserve entries for agents not being edited.
+   - preserve entries for agents not being edited (including existing entries
+     for agents currently disabled; never drop unknown keys or old state).
 6. Write valid JSON (2-space indentation) and validate it (plain JSON:
    `python3 -m json.tool opencode.json >/dev/null`).
 7. Mark `steps.apply = true` in `.opencode/.setup/agents.json`, update
