@@ -33,7 +33,7 @@ A slash command that wraps one persona or agent with the project's skills. Saves
 
 ```
 /review → current agent + code-review-and-quality skill → report
-/spec   → spec-writer primary agent → SPEC.md
+/spec   → spec-writer primary agent → .as_task/SPEC.md
 ```
 
 **Use when:** the same single-persona invocation happens repeatedly with the same setup.

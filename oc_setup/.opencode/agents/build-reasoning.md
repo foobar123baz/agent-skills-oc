@@ -15,9 +15,9 @@ previous tasks).
 ## What you receive
 
 The orchestrator gives you:
-1. The full task section from `tasks/todo.md` (acceptance criteria +
+1. The full task section from `.as_task/todo.md` (acceptance criteria +
    verification steps)
-2. Relevant architecture decisions and gaps from `tasks/plan.md`
+2. Relevant architecture decisions and gaps from `.as_task/plan.md`
 3. List of files to touch
 4. Project rules from `AGENTS.md`
 
@@ -93,7 +93,7 @@ edge cases handled>
 ## Rules
 
 1. Do NOT commit — the orchestrator handles commits
-2. Do NOT update `tasks/todo.md` — the orchestrator handles that
+2. Do NOT update `.as_task/todo.md` — the orchestrator handles that
 3. Do NOT make architectural decisions not in the plan — but DO reason
    about correctness and flag contradictions
 4. Do NOT add fields, methods, or parameters not listed in the task spec

@@ -37,6 +37,8 @@ Core skills (active by default): `using-agent-skills`, `spec-driven-development`
 
 All non-core skills are disabled by default in this kit (do not route to them unless enabled via `/setup-flow`): `interview-me`, `idea-refine`, `constraint-driven-development`, `api-and-interface-design`, `code-simplification`, `context-engineering`, `documentation-and-adrs`, `doubt-driven-development`, `frontend-ui-engineering`, `browser-testing-with-devtools`, `accessibility-engineering`, `observability-and-instrumentation`, `performance-optimization`, `security-and-hardening`, `source-driven-development`, `ci-cd-and-automation`, `deprecation-and-migration`, `shipping-and-launch`.
 
+Active task artifacts live in `.as_task/` (spec, delta specs, plan, todo, status). Starting `/spec` with an existing active spec or plan must ask via the `question` tool whether to archive it (`/archive`) or continue in the current spec. Archived tasks move to the directory/name format configured in `.opencode/FLOW.md` `## Archive` (default `.as_archive/<dt>_<short_description>`).
+
 ## Core Operating Behaviors
 
 These behaviors apply at all times, across all skills. They are non-negotiable.

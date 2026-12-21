@@ -25,9 +25,9 @@ Resolve the run mode for this invocation:
 ### Auto-run safeguards
 
 Before starting an `auto` run (saved `auto` or `/build auto`):
-1. Require a spec at a known path when no complete plan exists: `SPEC.md`, a root `SPEC-<change>.md` delta spec (if several, use the one whose `Status:` is not `implemented`; if more than one remains, ask which change to build), `docs/SPEC.md`, or a file under `spec/`. A README or arbitrary doc does not count. If none exists and no plan is ready, stop and tell the user to run `/spec` first — do not invent requirements.
-2. Establish a clean baseline with `git status --porcelain`: stop and ask about unrelated uncommitted changes outside expected planning artifacts (`SPEC.md`, root `SPEC-*.md`, `docs/SPEC.md`, `spec/*`, `tasks/plan.md`, `tasks/todo.md`). When `commit_tests: false`, ignore uncommitted test files in this baseline check — they must not block auto start/resume and must never be staged or committed.
-3. If `tasks/plan.md` is missing, invoke `planning-and-task-breakdown` to generate it and record `Source spec: <path>` at the top. If it exists, reuse it when its `Source spec:` matches (or when an existing plan has no `Source spec:` recorded); if it names a different spec, stop and ask whether to archive or replace it.
+1. Require a spec at a known path when no complete plan exists: `.as_task/SPEC.md`, a `.as_task/SPEC-<change>.md` delta spec (if several, use the one whose `Status:` is not `implemented`; if more than one remains, ask which change to build), or a file under `.as_task/spec/`. A README or arbitrary doc does not count. If none exists and no plan is ready, stop and tell the user to run `/spec` first — do not invent requirements.
+2. Establish a clean baseline with `git status --porcelain`: stop and ask about unrelated uncommitted changes outside expected planning artifacts (`.as_task/SPEC.md`, `.as_task/SPEC-*.md`, `.as_task/spec/*`, `.as_task/plan.md`, `.as_task/todo.md`). When `commit_tests: false`, ignore uncommitted test files in this baseline check — they must not block auto start/resume and must never be staged or committed.
+3. If `.as_task/plan.md` is missing, invoke `planning-and-task-breakdown` to generate it and record `Source spec: <path>` at the top. If it exists, reuse it when its `Source spec:` matches (or when an existing plan has no `Source spec:` recorded); if it names a different spec, stop and ask whether to archive or replace it.
 4. If more than one task is pending, present the pending plan and wait for one unambiguous affirmative (e.g. "approve", "go", "yes"); hedged responses are not approval. This is the only batch gate — then execute every pending task in dependency order. If a plan was just generated, commit it as a single preparatory commit (subject to `commit_tests`) before the first task.
 5. Stop and ask the user (do not push through) when a test can't be made to pass or the build breaks without an obvious fix (follow `debugging-and-error-recovery`), when the spec is ambiguous, or for high-risk/irreversible work (auth/permissions, destructive migrations, payments, deletions, deploys, secrets, or anything not undoable with `git revert` — if `doubt-driven-development` is enabled in `.opencode/skills/`, load and follow it; otherwise still stop and get explicit sign-off from the user).
 
@@ -39,7 +39,7 @@ Read `commit_tests` from `.opencode/FLOW.md` (default `false` if missing).
 
 ## Task implementation
 
-Pick the next pending task from `tasks/todo.md` (or the plan). For each task:
+Pick the next pending task from `.as_task/todo.md` (or the plan). For each task:
 
 1. Read the task's acceptance criteria
 2. Load relevant context (existing code, patterns, types)

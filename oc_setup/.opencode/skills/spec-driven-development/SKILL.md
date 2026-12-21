@@ -19,6 +19,36 @@ Write a structured specification before writing any code. The spec is the shared
 
 **When NOT to use:** Single-line fixes, typo corrections, or changes where requirements are unambiguous and self-contained.
 
+## Active Task Storage & Archiving
+
+Active task artifacts live in `.as_task/`:
+
+```
+.as_task/
+  SPEC.md              → active single-capability spec
+  SPEC-<change>.md     → active delta spec
+  spec/                → capability map + per-module specs
+  plan.md              → active implementation plan
+  todo.md              → active task checklist
+  STATUS.md            → optional build progress/status file
+```
+
+When `/spec` starts and `.as_task/` already contains an active spec or plan (`.as_task/SPEC.md`, `.as_task/SPEC-*.md`, `.as_task/spec/`, `.as_task/plan.md`, `.as_task/todo.md`, or `.as_task/STATUS.md`), ask the human via the `question` tool before writing anything:
+
+1. **Archive current task and start new** — run the archive flow (`/archive` or `.opencode/scripts/archive-task.sh`), then start a new spec in the emptied `.as_task/`.
+2. **Continue in current spec** — keep working in the active task; treat the request as a change/delta (or update the active spec per Spec Evolution) instead of creating a second active task.
+
+`/archive` moves all active files from `.as_task/` into a named folder under the archive root configured in `.opencode/FLOW.md` (`## Archive`):
+
+| Setting | Default | Notes |
+|---|---|---|
+| `dir` | `.as_archive` | Relative to the project root |
+| `format` | `<dt>_<short_description>` | Supports `<dt>`, `<short_description>`, `<sd>`; omit `<dt>` for no date prefix |
+| `dt` | `created` | File creation time; `modified`, `now`, `none`, or a literal date also work |
+| `dt_format` | `%Y-%m-%d` | `strftime` format for `created`/`modified`/`now` |
+
+`<short_description>` (or `<sd>`) is a short 2-4 word slug; longer values are clamped to the first 4 words. If not supplied, it is derived from the active spec title. CLI flags (`--dir`, `--format`, `--dt`, `--dt-format`, `--no-dt`, `--short`) override the `FLOW.md` defaults for that run. If the destination folder already exists, a numeric suffix is added.
+
 ## The Gated Workflow
 
 Spec-driven development has four phases, preceded by a scope check (Phase 0) that activates only when one request bundles several independently testable capabilities. In this OpenCode kit, this skill covers **Phase 0 (when needed) and Phase 1 only**. Phases 2–4 are handled by separate commands:
@@ -64,7 +94,7 @@ Build order: identity → billing, notifications → reporting
 
 **The map is gated like every phase.** The human reviews module boundaries, dependency direction, and build order before any module spec is written. Getting the map wrong is expensive; reviewing ten lines is not.
 
-**Then recurse per module.** Run Specify → Plan → Tasks → Implement for each module in dependency order. Each module gets its own spec, scoped to that module's objective, boundaries, and success criteria. Save the approved map as `spec/capability-map.md` and each module's spec alongside it in `spec/`, named by module id (`spec/SPEC-identity.md`, `spec/SPEC-billing.md`) — `/build` already accepts specs under `spec/`, and the root stays uncluttered — the map, not filename guessing, is the index of what exists.
+**Then recurse per module.** Run Specify → Plan → Tasks → Implement for each module in dependency order. Each module gets its own spec, scoped to that module's objective, boundaries, and success criteria. Save the approved map as `.as_task/spec/capability-map.md` and each module's spec alongside it in `.as_task/spec/`, named by module id (`.as_task/spec/SPEC-identity.md`, `.as_task/spec/SPEC-billing.md`) — `/build` already accepts specs under `.as_task/spec/`, and the root stays uncluttered — the map, not filename guessing, is the index of what exists.
 
 ### Phase 1: Specify
 
@@ -157,7 +187,7 @@ Don't silently fill in ambiguous requirements. The spec's entire purpose is to s
 **External spec tools:** This workflow is format-agnostic. If the project
 already uses OpenSpec or another specification system, keep that system's
 artifact format and storage conventions instead of creating a duplicate
-`SPEC.md`. This skill owns the clarification, content, and approval gates; the
+`.as_task/SPEC.md`. This skill owns the clarification, content, and approval gates; the
 external tool owns how the approved spec is represented.
 
 **Reframe instructions as success criteria.** When receiving vague requirements, translate them into concrete conditions:
@@ -182,7 +212,7 @@ This lets you loop, retry, and problem-solve toward a clear goal rather than gue
 
 ### Phase 2: Plan → use `/plan` command
 
-This phase is handled by the OpenCode `/plan` command (`planner` agent + `planning-and-task-breakdown` skill), which produces `tasks/plan.md` and `tasks/todo.md`. **Do NOT execute it here.**
+This phase is handled by the OpenCode `/plan` command (`planner` agent + `planning-and-task-breakdown` skill), which produces `.as_task/plan.md` and `.as_task/todo.md`. **Do NOT execute it here.**
 
 For reference, the Plan phase:
 1. Identifies the major components and their dependencies
@@ -193,11 +223,11 @@ For reference, the Plan phase:
 
 > Follow `planning-and-task-breakdown` for the dependency-graph mapping and vertical-slicing mechanics; it is the canonical source.
 >
-> **Output convention:** Save the plan to `tasks/plan.md`, record `Source spec: <path>` at the top, and record the task list in the task list target defined by `planning-and-task-breakdown` (default `tasks/todo.md`; projects may designate an external tracker instead). Downstream commands (`/build`, `/build-orch`) expect these defaults.
+> **Output convention:** Save the plan to `.as_task/plan.md`, record `Source spec: <path>` at the top, and record the task list in the task list target defined by `planning-and-task-breakdown` (default `.as_task/todo.md`; projects may designate an external tracker instead). Downstream commands (`/build`, `/build-orch`) expect these defaults.
 
 ### Phase 3: Tasks → use `/plan` command
 
-This phase is handled by the `/plan` command, which produces `tasks/todo.md` from the plan. **Do NOT execute it here.**
+This phase is handled by the `/plan` command, which produces `.as_task/todo.md` from the plan. **Do NOT execute it here.**
 
 For reference, the Tasks phase breaks the plan into discrete, implementable tasks:
 - Each task is completable in a single focused session
@@ -258,7 +288,7 @@ Status: proposed
 [Only deltas from the original spec's boundaries; everything else inherits.]
 ```
 
-Save it alongside the original (e.g. `SPEC-postgres-migration.md` next to `SPEC.md`) and run it through the same gated workflow: human review, then plan, tasks, implement. Downstream commands know this convention — `/build` (including `/build auto`) and `/build-orch` accept a root-level `SPEC-<change>.md` as the spec for a follow-up change, and planning artifacts (`SPEC.md`, `SPEC-*.md`, `spec/`, `tasks/plan.md`, `tasks/todo.md`) are expected to be present in the clean-baseline check. Keep one change per delta spec — that keeps each plan/build cycle small and reviewable.
+Save it alongside the original (e.g. `.as_task/SPEC-postgres-migration.md` next to `.as_task/SPEC.md`) and run it through the same gated workflow: human review, then plan, tasks, implement. Downstream commands know this convention — `/build` (including `/build auto`) and `/build-orch` accept a `.as_task/SPEC-<change>.md` as the spec for a follow-up change, and planning artifacts (`.as_task/SPEC.md`, `.as_task/SPEC-*.md`, `.as_task/spec/`, `.as_task/plan.md`, `.as_task/todo.md`) are expected to be present in the clean-baseline check. Keep one change per delta spec — that keeps each plan/build cycle small and reviewable.
 
 After the change ships, fold the outcome into the original spec (per Keeping the Spec Alive) so it stays the source of truth for what exists, and mark the delta implemented by changing its `Status:` line to `Status: implemented`. The original spec always describes the current system; delta specs describe transitions.
 

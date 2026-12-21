@@ -80,10 +80,10 @@ Pick the next pending task from the plan. For each task:
 
 ### Step 1: Read the task's acceptance criteria
 
-1. Read `tasks/todo.md`, find the first task with `Status: pending`
-2. Read the corresponding section in `tasks/plan.md` for full context
+1. Read `.as_task/todo.md`, find the first task with `Status: pending`
+2. Read the corresponding section in `.as_task/plan.md` for full context
    (architecture decisions, gaps, risks); respect `Source spec:` in
-   `tasks/plan.md` and do not silently execute a plan built from a different spec
+   `.as_task/plan.md` and do not silently execute a plan built from a different spec
 3. Read `AGENTS.md` for project rules (one-time, skip if already read)
 
 **Do NOT read source files.** That's the subagent's job.
@@ -188,7 +188,7 @@ subagent report cause test files to be staged when `commit_tests: false`.
 
 ### Step 6: Mark task complete and continue per run mode
 
-- Update `tasks/todo.md` — check off `[ ]` boxes, change
+- Update `.as_task/todo.md` — check off `[ ]` boxes, change
   `Status: pending` → `Status: completed`
 - Apply the resolved `run_mode`:
   - **`auto`** — do NOT stop at phase checkpoints; continue immediately to the
@@ -305,11 +305,11 @@ so the orchestrator can leave them uncommitted).
   and cache costs. Fresh subagent contexts avoid that entirely.
 
 **Session management:**
-- After ~100 messages: write status to `tasks/STATUS.md`, start a new session
+- After ~100 messages: write status to `.as_task/STATUS.md`, start a new session
   (shouldn't be needed with this design, but just in case); commit only per
   the resolved commit policy (`never` → do not commit; `ask-each-commit` → ask
   first; `auto` → commit)
-- New session: "Read tasks/STATUS.md and continue from where left off"
+- New session: "Read .as_task/STATUS.md and continue from where left off"
 
 ## Rules
 

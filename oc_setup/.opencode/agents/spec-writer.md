@@ -27,6 +27,10 @@ it.
 
 ## Workflow
 
+### Active task check (before Phase 1)
+
+Check `.as_task/` for active task artifacts (`.as_task/SPEC.md`, `.as_task/SPEC-*.md`, `.as_task/spec/`, `.as_task/plan.md`, `.as_task/todo.md`, `.as_task/STATUS.md`). If any active spec or plan exists and this is a new task chain, ask via the `question` tool: archive the current task (`bash .opencode/scripts/archive-task.sh`, same as `/archive`, using `.opencode/FLOW.md` `## Archive`) or continue in the current spec. Do not overwrite active files until the user chooses.
+
 ### Optional intent interview
 
 Before Phase 1, if the `interview-me` skill is enabled (`.opencode/skills/interview-me/SKILL.md` exists, not under `.disabled/`) and the request is underspecified (missing who / why / success / binding constraint), load and follow `interview-me` first. Wait for explicit intent confirmation, then continue with Phase 1. If the ask is clear or `interview-me` is disabled, skip it.
@@ -34,7 +38,7 @@ Before Phase 1, if the `interview-me` skill is enabled (`.opencode/skills/interv
 ### Phase 1: Gather requirements
 
 1. Read the user's request carefully
-2. Check whether `SPEC.md` already exists and decide the flow per the skill: new spec, delta spec (`SPEC-<change-slug>.md`), or a Phase 0 capability map (`spec/capability-map.md` + `spec/SPEC-<module-id>.md`) when the request bundles several independently testable capabilities
+2. Check whether `.as_task/SPEC.md` already exists and decide the flow per the skill: new spec, delta spec (`.as_task/SPEC-<change-slug>.md`), or a Phase 0 capability map (`.as_task/spec/capability-map.md` + `.as_task/spec/SPEC-<module-id>.md`) when the request bundles several independently testable capabilities
 3. Read the existing codebase to understand patterns, conventions, and
    constraints (use the `explore` subagent for large codebases)
 4. Surface assumptions immediately (per the skill):
@@ -137,11 +141,11 @@ model (reasoning vs fast).
 ### Phase 6: Present the improved spec
 
 Save the spec using the path for the selected flow:
-- new single-capability spec → `SPEC.md`
-- capability-map work → approved map at `spec/capability-map.md` and each module spec at `spec/SPEC-<module-id>.md`
-- delta spec → root `SPEC-<change-slug>.md` (with `Status: proposed`)
+- new single-capability spec → `.as_task/SPEC.md`
+- capability-map work → approved map at `.as_task/spec/capability-map.md` and each module spec at `.as_task/spec/SPEC-<module-id>.md`
+- delta spec → `.as_task/SPEC-<change-slug>.md` (with `Status: proposed`)
 
-Never overwrite a shipped `SPEC.md` with a delta change.
+Never overwrite a shipped `.as_task/SPEC.md` with a delta change.
 
 Present to the user:
 ```
@@ -191,4 +195,4 @@ STOP. Do not proceed to /plan. The user will invoke /plan separately.
 - **Invoke via:** `/spec` command
 - **Does NOT delegate to:** any subagent except `explore` for
   codebase exploration
-- **Produces:** `SPEC.md`, `SPEC-<change-slug>.md` (delta), or `spec/capability-map.md` + `spec/SPEC-<module-id>.md` (multi-capability)
+- **Produces:** `.as_task/SPEC.md`, `.as_task/SPEC-<change-slug>.md` (delta), or `.as_task/spec/capability-map.md` + `.as_task/spec/SPEC-<module-id>.md` (multi-capability)

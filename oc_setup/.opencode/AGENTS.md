@@ -2,8 +2,14 @@
 
 ## Workflow Commands
 
-- Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden). `/setup-agents` is hidden until `/setup-flow` completes apply, then becomes available to configure models for the active agents.
+- Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden). `/setup-agents` is hidden until `/setup-flow` completes apply, then becomes available to configure models for the active agents. `/archive` is always available (not gated by setup and not hidden by `/hide-setup`).
 - `/setup-check` verifies consistency between `.opencode/.setup/` state, active/disabled skill/command/agent files, `FLOW.md`, and the effective config. `/setup-sync` applies the saved setup state to the project files (state → real). Both are shown by default (unless hidden with `/hide-setup`, revealed again with `/show-setup`) and report missing or incomplete setup configs. The portable setup state lives in `.opencode/.setup/` (`settings.json`, `flow.json`, `agents.json`): copy that folder into a clean kit project and run `/setup-sync` to bootstrap it.
+
+## Active Task Storage & Archive
+
+- Active task artifacts live in `.as_task/`: `.as_task/SPEC.md` (or delta `.as_task/SPEC-*.md` / `.as_task/spec/...`), `.as_task/plan.md`, `.as_task/todo.md`, and optional `.as_task/STATUS.md`.
+- When `/spec` starts and `.as_task/` already contains an active spec or plan, ask the user via the `question` tool whether to **archive** the current task (run `/archive` / `.opencode/scripts/archive-task.sh`) or **continue in the current spec**; do not overwrite active files before the user chooses.
+- `/archive` moves all active `.as_task/` artifacts into the archive root configured in `.opencode/FLOW.md` `## Archive` (defaults: `dir: .as_archive`, `format: <dt>_<short_description>`, `dt: created`, `dt_format: %Y-%m-%d`; `dt` can be `modified`, `now`, `none`, or a literal date; `format` can omit `<dt>` or use `--no-dt`). `<short_description>`/`<sd>` is a short 2-4 word slug (clamped to 4 words); if omitted it is derived from the spec title.
 
 ## Skill Rules
 

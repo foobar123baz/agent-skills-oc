@@ -1,5 +1,5 @@
 ---
-description: Interactively configure roles, skills, build workflow, commands, and commit policy from OpenCode state
+description: Interactively configure roles, skills, build workflow, commands, archive, and commit policy from OpenCode state
 ---
 
 Configure this project's workflow interactively.
@@ -7,7 +7,8 @@ Configure this project's workflow interactively.
 User arguments (may be empty): $ARGUMENTS
 
 Interpret `$ARGUMENTS` as inline preferences (roles, groups, skills, build mode,
-run mode, commit policy, commit_tests, format, language). Use them to pre-fill answers and skip
+run mode, commit policy, commit_tests, format, language, archive dir/format/dt).
+Use them to pre-fill answers and skip
 questions that are already unambiguous. For language: if `$ARGUMENTS` names or
 clearly uses a language, use it and update saved language; otherwise use the
 saved language if present; if no language is saved, ask Step 0 first.
@@ -104,6 +105,12 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
     "format_pattern": "",
     "format_unresolved": false,
     "format_notes": ""
+  },
+  "archive": {
+    "dir": ".as_archive",
+    "format": "<dt>_<short_description>",
+    "dt": "created",
+    "dt_format": "%Y-%m-%d"
   }
 }
 ```
@@ -119,7 +126,9 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   missing, migrate that value into `settings.json` and use it.
 - When loading an existing `flow.json`, fill missing fields with defaults in
   memory and persist them on the next save: `build.run_mode` defaults to `auto`;
-  `commit.commit_tests` defaults to `false`; `commands.enabled` /
+  `commit.commit_tests` defaults to `false`; `archive` defaults to
+  `{ "dir": ".as_archive", "format": "<dt>_<short_description>", "dt": "created", "dt_format": "%Y-%m-%d" }`;
+  `commands.enabled` /
   `commands.disabled` default to the actual workflow command files in
   `.opencode/commands/` and `.opencode/.disabled/commands/` (excluding setup
   commands); missing `steps.commands` defaults to `true` only when
@@ -131,10 +140,11 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   (`/setup-flow`, `/setup-check`, `/setup-sync`, and `/hide-setup`/`/show-setup`)
   are shown by default and toggled together by `/hide-setup` / `/show-setup`.
   `/setup-agents` is hidden until `/setup-flow` completes apply, then enabled
-  for configuring models of the active agents. `commands.enabled` and
-  `commands.disabled` track all workflow commands (`/spec`, `/plan`, `/build`,
-  `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`,
-  `/constraints`, `/webperf`).
+  for configuring models of the active agents. `/archive` is always available
+  and is not toggled by the Commands stage or `/hide-setup`.
+  `commands.enabled` and `commands.disabled` track all workflow commands
+  (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`,
+  `/code-simplify`, `/a11y`, `/constraints`, `/webperf`).
 - `.opencode/.setup/` is the portable setup state folder (`settings.json`,
   `flow.json`, `agents.json`). Copying it into a clean project with the kit and
   running `/setup-sync` applies the saved roles, skills, build mode, commands,
@@ -220,6 +230,7 @@ menu until the user chooses `Done` or dismisses/cancels:
      - `Build workflow`
      - `Commands`
      - `Commit policy`
+     - `Archive`
      - `Back to menu` / `Cancel`
    - run only that category, save state, update FLOW.md/config instructions
      (backup on first write in this run), run
@@ -239,7 +250,13 @@ menu until the user chooses `Done` or dismisses/cancels:
        mode);
      - `Commands` → Step 5; toggle workflow commands, update state/FLOW.md;
      - `Commit policy` → Step 6; update state/FLOW.md/config (including
-       `commit_tests`).
+       `commit_tests`);
+     - `Archive` → ask via `question` for `archive.dir` (default `.as_archive`),
+       `archive.format` (default `<dt>_<short_description>`), `archive.dt`
+       (`created` default, `modified`, `now`, `none`, or literal date), and
+       `archive.dt_format` (default `%Y-%m-%d`); save them in `flow.json` and
+       regenerate FLOW.md. Mention that `/archive` CLI flags override these
+       defaults for a single run.
 4. `Done — exit`: stop, no further changes.
 
 ### If no state file exists but `.opencode/FLOW.md` exists
@@ -538,9 +555,10 @@ changed (for example `Only /build` disables `build-orch`/`build-reasoning`/
 Workflow commands are shipped disabled by default; setup commands
 (`/setup-flow`, `/setup-check`, `/setup-sync`, `/hide-setup`/`/show-setup`) are
 shown by default and toggled together by `/hide-setup` / `/show-setup`, and
-`/setup-agents` becomes active when setup applies. Inspect the actual workflow
-command files in `.opencode/commands/` and `.opencode/.disabled/commands/`
-(ignore setup commands).
+`/setup-agents` becomes active when setup applies. `/archive` is always active
+and is excluded from command toggling. Inspect the actual workflow command files
+in `.opencode/commands/` and `.opencode/.disabled/commands/` (ignore setup
+commands and `/archive`).
 
 Compute the recommended set from the answers saved in Steps 2–4:
 
@@ -593,8 +611,9 @@ Apply command changes by moving files between `.opencode/commands/` and
 - disable: `mv .opencode/commands/<name>.md .opencode/.disabled/commands/<name>.md`
 
 Workflow commands (all of them):
-`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`,
-`/code-simplify`, `/a11y`, `/constraints`, `/webperf`.
+`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`,
+`/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`.
+(`/archive` is always active and is not part of this toggle list.)
 
 `/a11y` and `/constraints` are paired with their skills (see Companion assets in
 Step 3); enabling them as described above also enables the skill/agent companion.
@@ -678,6 +697,12 @@ commands: /build, /build-orch (or the single active one; /build accepts one-run 
 enabled: ...
 disabled: ...
 
+## Archive
+dir: .as_archive
+format: <dt>_<short_description>
+dt: created
+dt_format: %Y-%m-%d
+
 ## Commit policy
 policy: never | ask-each-commit | auto | decide-before-build
 granularity: task | phase
@@ -707,7 +732,8 @@ later stage.
 6. Run `node .opencode/scripts/setup-state.js check` (same as `/setup-check`)
    and include any inconsistency warning in the summary.
 7. Print a summary in the chosen setup language: roles, active/disabled skills,
-   build mode/run mode, enabled/disabled commands, commit policy/format/granularity/pre-commit checks/commit_tests,
+   build mode/run mode, enabled/disabled commands, archive directory/format/dt,
+   commit policy/format/granularity/pre-commit checks/commit_tests,
    changed file paths, backup path if any. Tell the user to run `/setup-agents`
    next if `agents.json` is not applied yet. Mention config reloads live.
 

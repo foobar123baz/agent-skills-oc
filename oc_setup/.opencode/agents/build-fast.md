@@ -19,9 +19,9 @@ the plan.
 ## Role 1: Task Implementation
 
 You receive:
-1. The full task section from `tasks/todo.md` (acceptance criteria +
+1. The full task section from `.as_task/todo.md` (acceptance criteria +
    verification steps)
-2. Relevant architecture decisions and gaps from `tasks/plan.md`
+2. Relevant architecture decisions and gaps from `.as_task/plan.md`
 3. List of files to touch
 4. Project rules from `AGENTS.md`
 
@@ -106,7 +106,7 @@ You receive a list of verification commands. Run each, report pass/fail.
 ## Common Rules (both roles)
 
 1. Do NOT commit — the orchestrator handles commits
-2. Do NOT update `tasks/todo.md` — the orchestrator handles that
+2. Do NOT update `.as_task/todo.md` — the orchestrator handles that
 3. Do NOT make architectural decisions — follow the plan exactly
 4. Do NOT add fields, methods, or parameters not listed in the task spec
 5. Do NOT modify files not listed in "Files likely touched"

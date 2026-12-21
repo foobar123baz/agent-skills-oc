@@ -28,6 +28,7 @@ const WORKFLOW_COMMANDS = [
   'spec', 'plan', 'build', 'build-orch', 'test', 'review', 'ship',
   'code-simplify', 'a11y', 'constraints', 'webperf',
 ];
+const ALWAYS_ACTIVE_COMMANDS = ['archive'];
 const SETUP_COMMANDS = ['setup-flow', 'setup-check', 'setup-sync', 'setup-agents', 'hide-setup', 'show-setup'];
 const BUILD_AGENTS = ['build-orch', 'build-reasoning', 'build-fast'];
 const WEBPERF_ROLES = new Set(['Frontend', 'Mobile', 'Manual QA', 'QA Automation']);
@@ -126,6 +127,7 @@ function flowMarkdown(flow) {
   const build = ensureObj(flow.build);
   const commands = ensureObj(flow.commands);
   const commit = ensureObj(flow.commit);
+  const archive = ensureObj(flow.archive);
   const mode = build.mode || 'both';
   const buildCommands = mode === 'both' ? '/build, /build-orch' : (mode === 'build' ? '/build' : '/build-orch');
   const customRaw = roles.custom_roles || roles.custom || '';
@@ -153,6 +155,12 @@ function flowMarkdown(flow) {
     '## Commands',
     line('enabled', ensureArr(commands.enabled).join(', ')),
     line('disabled', ensureArr(commands.disabled).join(', ')),
+    '',
+    '## Archive',
+    `dir: ${archive.dir || '.as_archive'}`,
+    `format: ${archive.format || '<dt>_<short_description>'}`,
+    `dt: ${archive.dt || 'created'}`,
+    `dt_format: ${archive.dt_format || '%Y-%m-%d'}`,
     '',
     '## Commit policy',
     `policy: ${commit.policy || 'never'}`,
@@ -264,6 +272,27 @@ function buildPlan() {
   }
   flow.commit = ensureObj(flow.commit);
   if (flow.commit.commit_tests === undefined) flow.commit.commit_tests = false;
+  flow.archive = ensureObj(flow.archive);
+  if (flow.archive.dir === undefined) flow.archive.dir = '.as_archive';
+  if (flow.archive.format === undefined) flow.archive.format = '<dt>_<short_description>';
+  if (flow.archive.dt === undefined) flow.archive.dt = 'created';
+  if (flow.archive.dt_format === undefined) flow.archive.dt_format = '%Y-%m-%d';
+  if (typeof flow.archive.dir !== 'string' || !flow.archive.dir.trim()) {
+    issues.push('archive.dir in flow.json must be a non-empty string; using .as_archive');
+    flow.archive.dir = '.as_archive';
+  }
+  if (typeof flow.archive.format !== 'string' || !flow.archive.format.trim()) {
+    issues.push('archive.format in flow.json must be a non-empty string; using <dt>_<short_description>');
+    flow.archive.format = '<dt>_<short_description>';
+  }
+  if (typeof flow.archive.dt !== 'string' || !flow.archive.dt.trim()) {
+    issues.push('archive.dt in flow.json must be a non-empty string; using created');
+    flow.archive.dt = 'created';
+  }
+  if (typeof flow.archive.dt_format !== 'string' || !flow.archive.dt_format.trim()) {
+    issues.push('archive.dt_format in flow.json must be a non-empty string; using %Y-%m-%d');
+    flow.archive.dt_format = '%Y-%m-%d';
+  }
 
   // commands normalization
   let enabledCmdsSet;
@@ -275,6 +304,10 @@ function buildPlan() {
   } else {
     enabledCmdsSet = new Set(ensureArr(flow.commands.enabled).map(bare));
     disabledCmdsSet = new Set(ensureArr(flow.commands.disabled).map(bare));
+    for (const name of ALWAYS_ACTIVE_COMMANDS) {
+      enabledCmdsSet.delete(name);
+      disabledCmdsSet.delete(name);
+    }
     for (const name of [...enabledCmdsSet]) {
       if (!WORKFLOW_COMMANDS.includes(name)) {
         issues.push(`unknown command "${slash(name)}" is enabled in flow.json`);
@@ -357,6 +390,18 @@ function buildPlan() {
       plan.commandMoves.push({ name, from: path.join(DIS_CMDS, name + '.md'), to: path.join(CMDS, name + '.md') });
     } else if (!want && !disabled) {
       plan.commandMoves.push({ name, from: path.join(CMDS, name + '.md'), to: path.join(DIS_CMDS, name + '.md') });
+    }
+  }
+  for (const name of ALWAYS_ACTIVE_COMMANDS) {
+    const active = activeCmdFiles.has(name);
+    const disabled = disabledCmdFiles.has(name);
+    if (!active && !disabled) {
+      issues.push(`always-active command file missing: ${name}.md`);
+    } else if (!active && disabled) {
+      plan.commandMoves.push({ name, from: path.join(DIS_CMDS, name + '.md'), to: path.join(CMDS, name + '.md') });
+    } else if (active) {
+      // never move always-active commands out of commands/
+      plan.commandMoves = plan.commandMoves.filter((m) => m.name !== name);
     }
   }
   for (const m of plan.commandMoves) {

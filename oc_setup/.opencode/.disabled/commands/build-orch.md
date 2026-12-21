@@ -8,12 +8,12 @@ agent: build-orch
 If that output starts with `SETUP_STATUS: not_configured`, stop immediately and tell the user to run the missing setup command(s) named in that line (`/setup-flow` and/or `/setup-agents`) first — do not start this command's workflow.
 
 
-Build pending tasks from `tasks/todo.md` using the `build-orch` agent workflow.
+Build pending tasks from `.as_task/todo.md` using the `build-orch` agent workflow.
 
 The orchestrator **never implements tasks itself** — it only classifies, delegates, reviews, and commits.
 
 1. Read `.opencode/FLOW.md` if present for `run_mode`, commit policy, `commit_tests`, message format, granularity, and pre-commit checks. Resolve run mode: saved `run_mode` (default `auto`) overridden for this run by `$ARGUMENTS` if it contains `auto`/`all`, `manual`, or `ask`; strip the mode token and treat any remainder as task/scope context.
-2. Read the spec context (`SPEC.md`, a root `SPEC-*.md` delta spec, `docs/SPEC.md`, or `spec/SPEC-*.md`; when `spec/capability-map.md` exists, use the approved map to find the module spec(s)) and the next pending task from `tasks/todo.md` + `tasks/plan.md` (respect `Source spec:`).
+2. Read the spec context (`.as_task/SPEC.md`, a `.as_task/SPEC-*.md` delta spec, or `.as_task/spec/SPEC-*.md`; when `.as_task/spec/capability-map.md` exists, use the approved map to find the module spec(s)) and the next pending task from `.as_task/todo.md` + `.as_task/plan.md` (respect `Source spec:`).
 3. **Classify**: REASONING → `build-reasoning`, FAST → `build-fast`
 4. **Delegate** the task to the chosen subagent (fresh context; subagent does all work; subagent must not commit)
 5. **Review** the subagent's report
