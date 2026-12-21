@@ -1,4 +1,4 @@
 v1/
 test_zone/
-!v2/.opencode/
-!v2/.opencode/**
+!oc_setup/.opencode/
+!oc_setup/.opencode/**
