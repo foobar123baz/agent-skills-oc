@@ -1,5 +1,5 @@
 ---
-description: Interactively configure roles, skills, build workflow, and commit policy from OpenCode state
+description: Interactively configure roles, skills, build workflow, commands, and commit policy from OpenCode state
 ---
 
 Configure this project's workflow interactively.
@@ -72,6 +72,7 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
     "roles": false,
     "skills": false,
     "build": false,
+    "commands": false,
     "commit": false,
     "apply": false
   },
@@ -90,6 +91,10 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
     "disabled_non_core": []
   },
   "build": { "mode": "both | build | build-orch", "run_mode": "auto" },
+  "commands": {
+    "enabled": ["/spec", "/plan", "/build", "/test", "/review", "/ship"],
+    "disabled": ["/build-orch", "/code-simplify", "/constraints", "/a11y", "/webperf"]
+  },
   "commit": {
     "policy": "never | ask-each-commit | auto | decide-before-build",
     "granularity": "task | phase",
@@ -106,17 +111,27 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
 - Create `.opencode/.setup/` if missing. Never delete anything from
   `.opencode/.setup/` and never delete state files — they record whether initial
   setup was completed and let an interrupted questionnaire resume.
-- Save `flow.json` after EVERY completed stage (roles, skills, build, commit,
-  apply), using `started_at` on first write and updating `updated_at`.
+- Save `flow.json` after EVERY completed stage (roles, skills, build, commands,
+  commit, apply), using `started_at` on first write and updating `updated_at`.
 - Save `settings.json` whenever the language is chosen or changed.
 - Never store secrets in state files.
 - Legacy files may have `language` inside `flow.json`; if `settings.json` is
   missing, migrate that value into `settings.json` and use it.
 - When loading an existing `flow.json`, fill missing fields with defaults in
   memory and persist them on the next save: `build.run_mode` defaults to `auto`;
-  `commit.commit_tests` defaults to `false`. Never delete state files or reset
-  existing fields. Existing skill arrays may lack newly shipped skills: treat
-  those as new/unconfigured (see Step 3) and preserve old values.
+  `commit.commit_tests` defaults to `false`; `commands.enabled` /
+  `commands.disabled` default to the actual workflow command files in
+  `.opencode/commands/` and `.opencode/.disabled/commands/` (excluding setup
+  commands); missing `steps.commands` defaults to `true` only when
+  `steps.apply === true` (already-configured projects), otherwise `false`.
+  Never delete state files or reset existing fields. Existing skill arrays may
+  lack newly shipped skills: treat those as new/unconfigured (see Step 3) and
+  preserve old values.
+- Workflow commands are shipped disabled by default; before setup only
+  `/setup-flow` and `/hide-setup`/`/show-setup` are active. `commands.enabled` and
+  `commands.disabled` track all
+  workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`,
+  `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`).
 - `build.run_mode` accepts `auto`, `manual`, or `ask` and applies to all build
   workflows (`/build`, `/build auto`, `/build-orch`). `commit.commit_tests` is
   boolean (`false | true`) and is a hard override for staging/committing tests.
@@ -154,8 +169,8 @@ exists), and `.opencode/FLOW.md` (if it exists). Also inspect actual directories
 - `.opencode/agents/` and `.opencode/.disabled/agents/`
 
 Show a compact summary of already saved/configured values: roles,
-enabled/disabled skills, build mode/run mode, commit policy/format/commit_tests,
-language.
+enabled/disabled skills, build mode/run mode, enabled/disabled commands,
+commit policy/format/commit_tests, language.
 
 ### If state exists with pending stages (`steps.apply` not all true)
 
@@ -165,6 +180,7 @@ Ask via `question`:
 - `Start from roles`
 - `Start from skills`
 - `Start from build`
+- `Start from commands`
 - `Start from commit`
 - `Start from apply`
 - `Start over — clear saved answers` (overwrites state file, never deletes it)
@@ -185,7 +201,7 @@ menu until the user chooses `Done` or dismisses/cancels:
    - `Done — exit`
 2. `Reconfigure everything from scratch`:
    - reset all answers/stages in `flow.json` (overwrite the file, never delete
-     it; keep `settings.json` language) and run Steps 2–6 in order;
+     it; keep `settings.json` language) and run Steps 2–7 in order;
    - after applying, return to this configured menu loop with the updated
      summary.
 3. `Reconfigure something separately`:
@@ -195,6 +211,7 @@ menu until the user chooses `Done` or dismisses/cancels:
      - `Role-specific skills`
      - `Core skills`
      - `Build workflow`
+     - `Commands`
      - `Commit policy`
      - `Back to menu` / `Cancel`
    - run only that category, save state, update FLOW.md/config instructions
@@ -211,20 +228,21 @@ menu until the user chooses `Done` or dismisses/cancels:
        assets, state, FLOW.md;
      - `Build workflow` → Step 4; move files/update state/FLOW.md (mode and run
        mode);
-     - `Commit policy` → Step 5; update state/FLOW.md/config (including
+     - `Commands` → Step 5; toggle workflow commands, update state/FLOW.md;
+     - `Commit policy` → Step 6; update state/FLOW.md/config (including
        `commit_tests`).
 4. `Done — exit`: stop, no further changes.
 
 ### If no state file exists but `.opencode/FLOW.md` exists
 
 Show current FLOW.md summary; offer `Start from roles`, `Start from skills`,
-`Start from build`, `Start from commit`, `Start from apply`, `Cancel`; create
+`Start from build`, `Start from commands`, `Start from commit`, `Start from apply`, `Cancel`; create
 `flow.json` once the first stage is completed; when done, go to the configured
 menu loop.
 
 ### If neither state nor FLOW.md exists
 
-Initial setup: run Steps 2–6 in order, print summary, and finish.
+Initial setup: run Steps 2–7 in order, print summary, and finish.
 
 ## Step 2 — Stage `roles`
 
@@ -260,8 +278,11 @@ Save `roles.groups`, `roles.roles`, `roles.roles_by_group`; set
 Then sync the `/webperf` companion assets based on the selected roles (see
 "Companion assets" in Step 3): enable `web-performance-auditor` and `/webperf`
 when roles include `Frontend`, `Mobile`, `Manual QA`, or `QA Automation`;
-otherwise move them back to `.opencode/.disabled/`. Do not change other skill
-directories when only roles are being reconfigured.
+otherwise move them back to `.opencode/.disabled/` only if role eligibility
+actually changed. If the user explicitly toggled commands in the Commands stage,
+preserve those command choices when only roles are reconfigured. Do not change
+other skill directories when only roles are being reconfigured. Update
+`commands.enabled` / `commands.disabled` to match the resulting command files.
 
 ## Step 3 — Stage `skills`
 
@@ -423,6 +444,11 @@ silently skipping.
     `.opencode/.disabled/commands/constraints.md` if needed).
   - disabled → move `.opencode/commands/constraints.md` to
     `.opencode/.disabled/commands/`.
+- `code-simplification`:
+  - enabled → ensure `.opencode/commands/code-simplify.md` is active (move from
+    `.opencode/.disabled/commands/code-simplify.md` if needed).
+  - disabled → move `.opencode/commands/code-simplify.md` to
+    `.opencode/.disabled/commands/`.
 - `web-performance-auditor` + `/webperf`:
   - enabled when selected roles include any of `Frontend`, `Mobile`,
     `Manual QA`, `QA Automation` (from `roles.roles`): move
@@ -433,6 +459,10 @@ silently skipping.
     `.opencode/.disabled/agents/` and `.opencode/commands/webperf.md` back to
     `.opencode/.disabled/commands/`.
   - run this check after Roles updates and after Skills changes.
+- Only move companion command files when the backing skill/role eligibility
+  changes in this run; the Commands stage (Step 5) remains authoritative for
+  explicit command toggles. Update `commands.enabled` / `commands.disabled` to
+  match the resulting command files.
 
 Save `skills.enabled_core`, `skills.disabled_core`,
 `skills.enabled_non_core`, `skills.disabled_non_core`; set `steps.skills = true`;
@@ -484,10 +514,81 @@ Rules:
 - `Only /build-orch` — ensure `build-orch.md` command and all 3 build agents
   active; move `build.md` command to `.opencode/.disabled/commands/`.
 
-Save `build.mode` and `build.run_mode`; set `steps.build = true`; save
+Save `build.mode` and `build.run_mode`; update `commands.enabled` /
+`commands.disabled` to match the resulting build command files; set
+`steps.build = true`; save `.opencode/.setup/flow.json`.
+
+## Step 5 — Stage `commands`
+
+Workflow commands are shipped disabled by default; only `/setup-flow` and
+`/hide-setup`/`/show-setup` are active in the kit. Inspect the actual workflow
+command files in
+`.opencode/commands/` and `.opencode/.disabled/commands/` (ignore setup
+commands).
+
+Compute the recommended set from the answers saved in Steps 2–4:
+
+- Core workflow commands — recommended enabled for every role:
+  `/spec`, `/plan`, `/test`, `/review`, `/ship`.
+- Build commands — controlled by `build.mode` from Step 4:
+  - `both` → `/build` and `/build-orch` enabled
+  - `build` → `/build` enabled, `/build-orch` disabled
+  - `build-orch` → `/build-orch` enabled, `/build` disabled
+- Skill/role companions:
+  - `/code-simplify` — enabled when `code-simplification` skill is active
+  - `/constraints` — enabled when `constraint-driven-development` skill is active
+  - `/a11y` — enabled when `accessibility-engineering` skill is active
+  - `/webperf` — enabled when roles include `Frontend`, `Mobile`, `Manual QA`,
+    or `QA Automation`
+
+Show a full table of all workflow commands (read the one-line `description`
+from each command file) with columns `Command | Description | Proposed | Reason`.
+Example:
+
+| Command | Description | Proposed | Reason |
+|---|---|---|---|
+
+Ask via `question`:
+
+1. `Accept recommended commands (Recommended)`
+2. `Customize commands`
+3. `Cancel — keep current commands`
+
+- **Customize commands:** ask all customizable workflow commands in one
+  `question` call (`questions` array) with `Enable` and `Disable` options
+  (recommended choice first and marked in the description). Build commands
+  (`/build`, `/build-orch`) are controlled by `Build workflow` and are not
+  toggled here — include them in the table as `from Build workflow`. If the user
+  enables a skill-backed command (`/code-simplify`, `/constraints`, `/a11y`)
+  whose backing skill is disabled, enable that skill in the same pass (move its
+  skill directory, update skill arrays and any companion agent) so the command
+  is never active without its skill. If the user enables `/webperf`, also ensure
+  `web-performance-auditor` agent is active; if the user disables `/webperf`,
+  move that agent to `.opencode/.disabled/agents/`.
+- **Cancel — keep current commands:** leave command files unchanged; record
+  their current state in `commands.enabled` / `commands.disabled`; set
+  `steps.commands = true`.
+
+Apply command changes by moving files between `.opencode/commands/` and
+`.opencode/.disabled/commands/` (create dirs as needed; never delete the
+`.disabled` directory itself):
+
+- enable: `mv .opencode/.disabled/commands/<name>.md .opencode/commands/<name>.md`
+- disable: `mv .opencode/commands/<name>.md .opencode/.disabled/commands/<name>.md`
+
+Workflow commands (all of them):
+`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`,
+`/code-simplify`, `/a11y`, `/constraints`, `/webperf`.
+
+`/a11y` and `/constraints` are paired with their skills (see Companion assets in
+Step 3); enabling them as described above also enables the skill/agent companion.
+`/webperf` controls the `web-performance-auditor` agent companion as described
+above.
+
+Save `commands.enabled`, `commands.disabled`; set `steps.commands = true`; save
 `.opencode/.setup/flow.json`.
 
-## Step 5 — Stage `commit`
+## Step 6 — Stage `commit`
 
 Ask via `question` for the policy:
 
@@ -533,7 +634,7 @@ granularity, and pre-commit checks come from FLOW.md.
 Save `commit` fields (including `commit_tests`); set `steps.commit = true`; save
 `.opencode/.setup/flow.json`.
 
-## Step 6 — Stage `apply`
+## Step 7 — Stage `apply`
 
 1. If `.opencode/FLOW.md` exists, back it up:
    `cp -a .opencode/FLOW.md .opencode/FLOW.md.bak.$(date +%Y%m%d-%H%M%S)`
@@ -556,6 +657,10 @@ Disabled: ...
 mode: both | build | build-orch
 run_mode: auto | manual | ask
 commands: /build, /build-orch (or the single active one; /build accepts one-run overrides auto|manual|ask)
+
+## Commands
+enabled: ...
+disabled: ...
 
 ## Commit policy
 policy: never | ask-each-commit | auto | decide-before-build
@@ -581,5 +686,5 @@ later stage.
 4. Set `steps.apply = true`, update `updated_at`, save
    `.opencode/.setup/flow.json`.
 5. Print a summary in the chosen setup language: roles, active/disabled skills,
-   build mode/run mode, commit policy/format/granularity/pre-commit checks/commit_tests,
+   build mode/run mode, enabled/disabled commands, commit policy/format/granularity/pre-commit checks/commit_tests,
    changed file paths, backup path if any. Mention config reloads live.

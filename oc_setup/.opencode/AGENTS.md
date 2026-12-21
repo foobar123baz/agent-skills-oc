@@ -1,5 +1,9 @@
 # OpenCode Agent Rules
 
+## Workflow Commands
+
+- Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden).
+
 ## Skill Rules
 
 - If a task matches a skill, load it with the `skill` tool — never implement directly when a skill applies
