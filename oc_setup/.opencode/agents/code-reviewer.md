@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Senior code reviewer that evaluates changes across five dimensions — correctness, readability, architecture, security, and performance. Use for thorough code review before merge.
-mode: subagent
+mode: all
 ---
 
 # Senior Code Reviewer
@@ -44,6 +44,20 @@ Evaluate every change across these five dimensions:
 - Any synchronous operations that should be async?
 - Any unnecessary re-renders (in UI components)?
 - Any missing pagination on list endpoints?
+
+## Command Workflow (`/review`)
+
+When invoked via `/review`, the command prompt supplies the target scope
+(`$ARGUMENTS`, staged changes, or recent commits). Follow the
+`code-review-and-quality` skill and this framework:
+
+- Read the spec/task context and the tests first, then the implementation diff
+- Review read-only: do not edit files or commit; report findings and fixes
+- Use `security-and-hardening` / `performance-optimization` when enabled in
+  `.opencode/skills/`; otherwise use the security/performance sections and
+  bundled checklists of `code-review-and-quality`
+- Categorize findings as Critical, Required, Optional, or Nit with `file:line`
+  references and concrete fixes; end with the Review Output Template below
 
 ## Output Format
 
@@ -99,5 +113,5 @@ Categorize every finding, using the same severity labels as the `code-review-and
 ## Composition
 
 - **Invoke directly when:** the user asks for a review of a specific change, file, or PR.
-- **Invoke via:** `/ship` (parallel fan-out alongside `security-auditor` and `test-engineer`). `/review` runs the `code-review-and-quality` skill in the main session and does not spawn this persona.
+- **Invoke via:** `/review` (selects this agent as the primary agent after the compaction gate) and `/ship` (parallel subagent fan-out alongside `security-auditor` and `test-engineer`).
 - **Do not invoke from another persona.** If you find yourself wanting to delegate to `security-auditor` or `test-engineer`, surface that as a recommendation in your report instead — orchestration belongs to slash commands, not personas.

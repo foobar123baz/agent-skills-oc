@@ -32,13 +32,14 @@ user → code-reviewer (subagent) → report → user
 A slash command that wraps one persona or agent with the project's skills. Saves the user from re-explaining the workflow every time.
 
 ```
-/review → current agent + code-review-and-quality skill → report
+/review → code-reviewer agent + code-review-and-quality skill → report
+/test   → tdd-engineer agent + test-driven-development skill → tests + fix
 /spec   → spec-writer primary agent → .as_task/SPEC.md
 ```
 
 **Use when:** the same single-persona invocation happens repeatedly with the same setup.
 
-**Examples in this kit:** `/spec` and `/plan` select dedicated primary agents through command frontmatter `agent:`; `/build` runs in the current session, `/build-orch` selects the `build-orch` primary agent; `/test`, `/review`, `/code-simplify` load the corresponding skill in the current session.
+**Examples in this kit:** `/spec`, `/plan`, `/test`, and `/review` select dedicated primary agents through the workflow command's gate marker `agent=<agent>` (or command frontmatter `agent:` where no gate is used); `/build` runs in the current session, `/build-orch` selects the `build-orch` primary agent; `/code-simplify` loads its skill in the current session.
 
 **Cost:** same as direct invocation. The slash command is just a saved prompt.
 
@@ -137,9 +138,9 @@ The Markdown body becomes the agent's system prompt.
 
 Set `mode` explicitly:
 
-- `primary` — runs as the main agent for a session (e.g. `spec-writer`, `planner`, `build-orch`)
-- `subagent` — can only be launched as a child session via the `subagent` tool (e.g. `build-reasoning`, `build-fast`, `code-reviewer`, `security-auditor`, `test-engineer`)
-- `all` — either
+- `primary` — runs as the main agent for a session (e.g. `spec-writer`, `planner`, `tdd-engineer`, `build-orch`)
+- `subagent` — can only be launched as a child session via the `subagent` tool (e.g. `build-reasoning`, `build-fast`, `security-auditor`, `test-engineer`)
+- `all` — either (e.g. `code-reviewer`: `/review` primary agent and `/ship` subagent)
 
 ### Subagents and background execution
 
