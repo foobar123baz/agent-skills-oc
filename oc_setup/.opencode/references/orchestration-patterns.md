@@ -32,14 +32,15 @@ user → code-reviewer (subagent) → report → user
 A slash command that wraps one persona or agent with the project's skills. Saves the user from re-explaining the workflow every time.
 
 ```
-/review → code-reviewer agent + code-review-and-quality skill → report
-/test   → tdd-engineer agent + test-driven-development skill → tests + fix
-/spec   → spec-writer primary agent → .as_task/SPEC.md
+/review  → code-reviewer agent + code-review-and-quality skill → report
+/test    → tdd-engineer agent + test-driven-development skill → tests + fix
+/test-e2e → e2e-engineer agent → real/mocked e2e verification report
+/spec    → spec-writer primary agent → .as_task/SPEC.md
 ```
 
 **Use when:** the same single-persona invocation happens repeatedly with the same setup.
 
-**Examples in this kit:** `/spec`, `/plan`, `/test`, and `/review` select dedicated primary agents through the workflow command's gate marker `agent=<agent>` (or command frontmatter `agent:` where no gate is used); `/build` runs in the current session, `/build-orch` selects the `build-orch` primary agent; `/code-simplify` loads its skill in the current session.
+**Examples in this kit:** `/spec`, `/plan`, `/test`, `/test-e2e`, and `/review` select dedicated primary agents through the workflow command's gate marker `agent=<agent>` (or command frontmatter `agent:` where no gate is used); `/build` runs in the current session, `/build-orch` selects the `build-orch` primary agent; `/code-simplify` loads its skill in the current session.
 
 **Cost:** same as direct invocation. The slash command is just a saved prompt.
 
@@ -86,7 +87,7 @@ If any answer is "no," fall back to direct invocation or a single-persona comman
 The user runs slash commands in a defined order, carrying context (or commit history) between them. There is no orchestrator agent — the user IS the orchestrator.
 
 ```
-user runs:  /spec  →  /plan  →  /build (or /build-orch)  →  /test  →  /review  →  /ship
+user runs:  /spec  →  /plan  →  /build (or /build-orch)  →  /test  →  /test-e2e (when needed)  →  /review  →  /ship
 ```
 
 **Use when:** the workflow has dependencies (each step needs the previous step's output) and human judgment between steps adds value.
@@ -138,7 +139,7 @@ The Markdown body becomes the agent's system prompt.
 
 Set `mode` explicitly:
 
-- `primary` — runs as the main agent for a session (e.g. `spec-writer`, `planner`, `tdd-engineer`, `build-orch`)
+- `primary` — runs as the main agent for a session (e.g. `spec-writer`, `planner`, `tdd-engineer`, `e2e-engineer`, `build-orch`)
 - `subagent` — can only be launched as a child session via the `subagent` tool (e.g. `build-reasoning`, `build-fast`, `security-auditor`, `test-engineer`)
 - `all` — either (e.g. `code-reviewer`: `/review` primary agent and `/ship` subagent)
 

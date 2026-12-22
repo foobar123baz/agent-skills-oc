@@ -18,7 +18,7 @@
 
 ## Workflow Commands
 
-- Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden). `/setup-agents` is hidden until `/setup-flow` completes apply, then becomes available to configure models for the active agents. `/archive` is always available (not gated by setup and not hidden by `/hide-setup`).
+- Workflow commands (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/test-e2e`, `/review`, `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`) are disabled by default and enabled during `/setup-flow`. If a workflow command is missing, run `/setup-flow` (or `/show-setup` if setup commands were hidden). `/setup-agents` is hidden until `/setup-flow` completes apply, then becomes available to configure models for the active agents. `/archive` is always available (not gated by setup and not hidden by `/hide-setup`).
 - `/setup-check` verifies consistency between `.opencode/.setup/` state, active/disabled skill/command/agent files, `FLOW.md`, and the effective config. `/setup-sync` applies the saved setup state to the project files (state → real). Both are shown by default (unless hidden with `/hide-setup`, revealed again with `/show-setup`) and report missing or incomplete setup configs. The portable setup state lives in `.opencode/.setup/` (`settings.json`, `flow.json`, `agents.json`): copy that folder into a clean kit project and run `/setup-sync` to bootstrap it.
 
 ## Active Task Storage & Archive
@@ -74,10 +74,19 @@ All non-core skills are disabled by default under `.opencode/skills/.disabled/`.
 
 - Read `.opencode/FLOW.md` if it exists: it defines the build run mode (`run_mode`), commit policy
   (`never` / `ask-each-commit` / `auto` / `decide-before-build`), `commit_tests`, granularity,
-  pre-commit checks, and message format. Follow it.
-- If no FLOW.md policy is configured: never run `git commit` automatically —
-  only when the user explicitly asks; at the end of BUILD/VERIFY, draft a
-  message and ask (Commit / Skip / Custom message).
+  pre-commit checks, and message format. Follow it for `/build`, `/build-orch`, and for fixes made
+  during `/test` or `/test-e2e` — the same commit policy as `/build`.
+- Commit policy:
+  - `never` — do not commit.
+  - `ask-each-commit` — use the `question` tool before every commit (Commit / Skip / Custom message).
+  - `auto` — commit verified changes automatically per configured granularity and pre-commit checks.
+  - `decide-before-build` — ask once via the `question` tool at the start of the run
+    (`never` / `ask-each-commit` / `auto`) before making or committing fixes; apply it for this run only.
+  - No FLOW.md policy configured: never run `git commit` automatically — only when the user explicitly
+    asks; at the end of the fix/run, draft a message and ask via `question` (Commit / Skip / Custom message).
+- Commit only after the relevant tests and verification are green. Stage explicit non-test files only
+  when `commit_tests: false` (never `git add -A` / `git add .`); leave test changes uncommitted and
+  list them in the summary.
 - Commit message format:
   - `git-history` in FLOW.md → follow the style of recent commits in `git log`;
   - custom format in FLOW.md → use the configured pattern;

@@ -103,7 +103,7 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   },
   "build": { "mode": "both | build | build-orch", "run_mode": "auto" },
   "commands": {
-    "enabled": ["/spec", "/plan", "/build", "/test", "/review", "/ship"],
+    "enabled": ["/spec", "/plan", "/build", "/test", "/test-e2e", "/review", "/ship"],
     "disabled": ["/build-orch", "/code-simplify", "/constraints", "/a11y", "/webperf"]
   },
   "compaction": {
@@ -158,8 +158,11 @@ Workflow answers are persisted in `.opencode/.setup/flow.json`:
   for configuring models of the active agents. `/archive` is always available
   and is not toggled by the Commands stage or `/hide-setup`.
   `commands.enabled` and `commands.disabled` track all workflow commands
-  (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`, `/ship`,
-  `/code-simplify`, `/a11y`, `/constraints`, `/webperf`).
+  (`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/test-e2e`, `/review`,
+  `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`).
+  Existing `flow.json` files that lack the newly shipped `/test-e2e` command
+  entirely treat it as new/unconfigured and default it to enabled; preserve
+  an explicit enabled/disabled choice once saved.
 - `.opencode/.setup/` is the portable setup state folder (`settings.json`,
   `flow.json`, `agents.json`). Copying it into a clean project with the kit and
   running `/setup-sync` applies the saved roles, skills, build mode, commands,
@@ -612,7 +615,7 @@ commands and `/archive`).
 Compute the recommended set from the answers saved in Steps 2–4:
 
 - Core workflow commands — recommended enabled for every role:
-  `/spec`, `/plan`, `/test`, `/review`, `/ship`.
+  `/spec`, `/plan`, `/test`, `/test-e2e`, `/review`, `/ship`.
 - Build commands — controlled by `build.mode` from Step 4:
   - `both` → `/build` and `/build-orch` enabled
   - `build` → `/build` enabled, `/build-orch` disabled
@@ -660,7 +663,7 @@ Apply command changes by moving files between `.opencode/commands/` and
 - disable: `mv .opencode/commands/<name>.md .opencode/.disabled/commands/<name>.md`
 
 Workflow commands (all of them):
-`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/review`,
+`/spec`, `/plan`, `/build`, `/build-orch`, `/test`, `/test-e2e`, `/review`,
 `/ship`, `/code-simplify`, `/a11y`, `/constraints`, `/webperf`.
 (`/archive` is always active and is not part of this toggle list.)
 
@@ -697,7 +700,7 @@ Ask via `question` for the policy:
 - `Never — agents do not commit; I commit manually`
 - `Ask each commit — ask before every commit`
 - `Auto-commit — commit automatically after passed work`
-- `Decide before implementation — ask at the start of each build run which policy to use (never / ask each commit / auto)`
+- `Decide before implementation — ask at the start of each build/test/test-e2e run which policy to use (never / ask each commit / auto)`
 
 Also ask via `question` for **Commit tests?** (always; default/recommended No):
 
@@ -729,9 +732,9 @@ first commit and update FLOW.md with the answer.
 
 For custom/standard format: store the exact template in `format_pattern`.
 
-If policy is `Decide before implementation`, build agents ask at the start of
-each run via `question`: `Never` / `Ask each commit` / `Auto-commit`; format,
-granularity, and pre-commit checks come from FLOW.md.
+If policy is `Decide before implementation`, build, test, and test-e2e agents
+ask at the start of each run via `question`: `Never` / `Ask each commit` /
+`Auto-commit`; format, granularity, and pre-commit checks come from FLOW.md.
 
 Save `commit` fields (including `commit_tests`); set `steps.commit = true`; save
 `.opencode/.setup/flow.json`.

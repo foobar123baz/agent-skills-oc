@@ -97,6 +97,7 @@ Current kit roles (adjust if the project differs):
 | `build-reasoning` | Complex/safety-critical task executor (subagent) |
 | `build-fast` | Mechanical task executor (subagent) |
 | `tdd-engineer` | TDD implementation for `/test` (primary) |
+| `e2e-engineer` | End-to-end integration verification for `/test-e2e` (primary) |
 | `code-reviewer` | Five-axis code review persona (all-mode; primary for `/review`, subagent in `/ship`) |
 | `security-auditor` | Security review persona (subagent) |
 | `test-engineer` | Test coverage persona (subagent) |
@@ -203,9 +204,10 @@ Show a compact summary of tool-capable models from selected providers with
 properties: model ref (`provider/model`), name, effort variants, tools,
 context/output limits, and cost. Explain why models are recommended per role:
 
-- `spec-writer`, `planner`, `tdd-engineer`, `build-orch`, `build-reasoning`:
-  MUST have `capabilities.tools === true`; SHOULD support reasoning/thinking
-  variants (`high`/`max` or similar); prefer large context and strong reasoning.
+- `spec-writer`, `planner`, `tdd-engineer`, `e2e-engineer`, `build-orch`,
+  `build-reasoning`: MUST have `capabilities.tools === true`; SHOULD support
+  reasoning/thinking variants (`high`/`max` or similar); prefer large context
+  and strong reasoning.
 - `build-fast`: MUST have tools; prefer fast/cheap models and low/no effort
   (`medium`/`low`/`none` if available).
 - `code-reviewer`, `security-auditor`, `test-engineer`,

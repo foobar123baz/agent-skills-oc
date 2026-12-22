@@ -21,3 +21,13 @@ For bug fixes (Prove-It pattern):
 3. Implement the fix
 4. Confirm the test passes
 5. Run the full test suite for regressions
+
+Green unit tests are not proof for integration changes. When the change crosses
+a service/API/DB/queue/CLI/UI boundary, verify the integration path with
+`/test-e2e` (real services with rollback or mocks, confirmed with the user).
+
+Fixes follow the same commit policy as `/build` (see `.opencode/FLOW.md`):
+resolve `never` / `ask-each-commit` / `auto` / `decide-before-build` (ask once
+via `question` at the start if `decide-before-build`), commit only verified
+fixes, use the configured message format, and obey `commit_tests: false` — never
+stage or commit test files; leave them uncommitted and list them.

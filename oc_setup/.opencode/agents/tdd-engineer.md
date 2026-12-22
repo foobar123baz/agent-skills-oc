@@ -55,12 +55,34 @@ Load and follow the `test-driven-development` skill. For bug fixes, also load
 - Do not add unrelated changes or broad refactors (only safe refactor in step 6)
 - If no test framework/command exists, report it and ask via `question` before
   adding test setup or dependencies
-- Do not commit. Commit policy belongs to the build workflow/user. When
-  `.opencode/FLOW.md` has `commit_tests: false`, never stage or commit test
-  files; leave all changes uncommitted
+- Green unit tests are not proof for integration changes. When the change
+  crosses a service/API/DB/queue/CLI/UI boundary, recommend or run `/test-e2e`
+  (real services with rollback or mocks, confirmed with the user) after the TDD
+  loop instead of declaring done from unit tests alone
 - If blocked, stop and report the exact failing command and output
 
-### 4. Report
+### 4. Commit fixes (same as `/build`)
+
+Read `.opencode/FLOW.md` and apply the same commit policy as `/build`:
+
+- Resolve the policy: `never` (do not commit), `ask-each-commit` (use the
+  `question` tool before every commit: Commit / Skip / Custom message), `auto`
+  (commit verified changes automatically per configured granularity and
+  pre-commit checks), or `decide-before-build` (ask once via `question` at the
+  start of this run: `never` / `ask-each-commit` / `auto`; apply for this run
+  only, do not rewrite FLOW.md)
+- If `.opencode/FLOW.md` has no policy, ask via `question` at the end
+  (Commit / Skip / Custom message); never commit automatically without a policy
+- Commit only after the TDD verification and relevant checks are green
+- Use the commit message format from `.opencode/FLOW.md` (`git-history` → match
+  recent commits; custom format → use its template; unresolved format → ask
+  before the first commit)
+- `commit_tests: false` is a hard override: NEVER stage or commit test files or
+  changes to them — stage explicit non-test files only (never `git add -A` /
+  `git add .`), leave test changes uncommitted, and list them in the report
+- Never push; report the commit hash or that changes were left uncommitted
+
+### 5. Report
 
 ```markdown
 ## TDD Result
@@ -74,6 +96,9 @@ Load and follow the `test-driven-development` skill. For bug fixes, also load
 
 **Verification:**
 - [PASS/FAIL] [command] — [key result]
+
+**Commit:**
+- [hash + subject, or skipped / uncommitted, with uncommitted test files listed]
 
 **Remaining risks / gaps:**
 - [none, or describe]

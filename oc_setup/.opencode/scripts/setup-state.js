@@ -29,7 +29,7 @@ const CORE_SKILLS = [
   'code-review-and-quality', 'git-workflow-and-versioning',
 ];
 const WORKFLOW_COMMANDS = [
-  'spec', 'plan', 'build', 'build-orch', 'test', 'review', 'ship',
+  'spec', 'plan', 'build', 'build-orch', 'test', 'test-e2e', 'review', 'ship',
   'code-simplify', 'a11y', 'constraints', 'webperf',
 ];
 const ALWAYS_ACTIVE_COMMANDS = ['archive'];
@@ -107,7 +107,7 @@ function ensureArr(a) { return Array.isArray(a) ? a : []; }
 function uniq(list) { return [...new Set(list)]; }
 
 function deriveCommands(flow, enabledSkills) {
-  const enabled = ['spec', 'plan', 'test', 'review', 'ship'];
+  const enabled = ['spec', 'plan', 'test', 'test-e2e', 'review', 'ship'];
   const mode = ensureObj(flow.build).mode || 'both';
   if (mode !== 'build-orch') enabled.push('build');
   if (mode !== 'build') enabled.push('build-orch');
@@ -357,7 +357,12 @@ function buildPlan() {
     }
   }
   for (const name of WORKFLOW_COMMANDS) {
-    if (!enabledCmdsSet.has(name) && !disabledCmdsSet.has(name)) disabledCmdsSet.add(name);
+    if (!enabledCmdsSet.has(name) && !disabledCmdsSet.has(name)) {
+      // Newly shipped core command: existing saved states lack it entirely,
+      // so enable it once; later explicit toggles are preserved.
+      if (name === 'test-e2e') enabledCmdsSet.add(name);
+      else disabledCmdsSet.add(name);
+    }
   }
   // build commands follow build.mode
   if (mode !== 'build') { enabledCmdsSet.add('build-orch'); disabledCmdsSet.delete('build-orch'); }

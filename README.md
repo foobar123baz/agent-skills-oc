@@ -19,9 +19,10 @@ If you are an AI agent helping to configure a repository that uses this kit, rea
 - **Orchestrated build** — `/build` (single agent) and `/build-orch` (delegates REASONING/FAST tasks to fresh-context subagents) support `run_mode`: `auto`, `manual`, or `ask`.
 - **Active task storage & `/archive`** — active specs and plans live under `.as_task/` (`SPEC.md`, `SPEC-*.md`, `spec/`, `plan.md`, `todo.md`, `STATUS.md`). `/spec` detects an existing active task and offers to archive it or continue in the current spec. `/archive` is always available and moves active artifacts to the directory and name format configured in `.opencode/FLOW.md` `## Archive` (defaults: `.as_archive/<dt>_<short_description>`, `dt: created`; supports `modified`, `now`, `none`, literal dates, and omitting `<dt>`).
 - **Compaction gate** — `.opencode/FLOW.md` records the compaction policy (`ask` default, `always`, or `never`). Before a new workflow command, `.opencode/plugins/compaction-gate.ts` asks in the **current** agent (no subagent or agent switch yet, so the prompt cache is preserved) whether to compact; on yes it compacts in the current agent, then switches the session to the command's agent and its configured model. The form defaults to No and is localized into the fixed/saved language (any language) via a tiny model request cached persistently per language in `.opencode/.setup/compaction-forms.json` (prewarmed in setup; previously generated languages are kept across switches and reloads), falling back to English on failure. It skips asking when the session is empty or when the user already compacted manually since the previous conversation turn. Manual compaction remains available at any time.
-- **Commit policy controls** — `.opencode/FLOW.md` records commit policy (`never`, `ask-each-commit`, `auto`, `decide-before-build`), message format, and `commit_tests` (hard override; defaults to `false` so test files are not committed unless explicitly allowed).
+- **Commit policy controls** — `.opencode/FLOW.md` records commit policy (`never`, `ask-each-commit`, `auto`, `decide-before-build`), message format, and `commit_tests` (hard override; defaults to `false` so test files are not committed unless explicitly allowed). Fixes made by `/test` and `/test-e2e` follow the same commit policy as `/build`.
 - **Optional audit commands** — `/a11y`, `/webperf`, `/constraints`, and `/code-simplify` are enabled with their companion skills/agents depending on the selected roles and setup choices.
-- **Specialist personas** — `spec-writer`, `planner`, `tdd-engineer`, `build-orch`, `build-reasoning`, `build-fast`, `code-reviewer`, `security-auditor`, `test-engineer`, plus optional `accessibility-auditor` and `web-performance-auditor`.
+- **Specialist personas** — `spec-writer`, `planner`, `tdd-engineer`, `e2e-engineer`, `build-orch`, `build-reasoning`, `build-fast`, `code-reviewer`, `security-auditor`, `test-engineer`, plus optional `accessibility-auditor` and `web-performance-auditor`.
+- **End-to-end verification** — `/test-e2e` inspects changed integration paths, confirms with the user what is real vs mocked, and verifies real services with state rollback or mocks/fakes instead of trusting green unit tests alone.
 
 ## Requirements
 
@@ -86,7 +87,7 @@ If there is drift that can be applied safely (for example after manually copying
 Once both `/setup-flow` and `/setup-agents` have been applied, setup is complete and the workflow commands enabled by your setup are available. Typical lifecycle:
 
 ```
-/spec → /plan → /build (or /build-orch) → /test → /review → /ship
+/spec → /plan → /build (or /build-orch) → /test → /test-e2e (when needed) → /review → /ship
 ```
 
 Active specs/plans live in `.as_task/`. Starting `/spec` while an active spec or plan exists asks whether to archive it or continue in the current spec. `/archive [short_description] [--dir ...] [--format ...] [--dt created|modified|now|none|<date>]` moves active artifacts to the configured archive folder (defaults from `.opencode/FLOW.md` `## Archive`: `.as_archive/<dt>_<short_description>`; short description is clamped to the first 4 words). See the Archive section in `.opencode/FLOW.md` and `skills/spec-driven-development/SKILL.md`.
@@ -138,6 +139,7 @@ Workflow commands are disabled initially and enabled by `/setup-flow` (customiza
 | `/build` | Implement tasks incrementally in the current agent |
 | `/build-orch` | Orchestrated build using fresh-context subagents |
 | `/test` | TDD workflow / bug reproduction |
+| `/test-e2e` | End-to-end integration verification (real services with rollback or mocks) |
 | `/review` | Five-axis code review |
 | `/ship` | Pre-launch review and go/no-go decision |
 | `/code-simplify` | Simplify recently changed code (when skill enabled) |
