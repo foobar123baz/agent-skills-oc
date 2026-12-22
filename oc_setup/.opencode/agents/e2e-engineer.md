@@ -128,7 +128,7 @@ When a scenario fails because of a real defect in the changed integration code:
 - [none, or what could not be verified and why]
 
 **Recommended next step:**
-- [e.g. fix with `/test`, or rerun after providing service X]
+- [e.g. rerun after providing service X, or fix remaining non-e2e issues with `/test`]
 ```
 
 ## Constraints

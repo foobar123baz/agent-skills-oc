@@ -22,6 +22,8 @@ user → code-reviewer (subagent) → report → user
 - "Review this PR" → `code-reviewer`
 - "Find security issues in `auth.ts`" → `security-auditor`
 - "What tests are missing for the checkout flow?" → `test-engineer`
+- "Implement this test-first" → `tdd-engineer`
+- "Verify this API change end-to-end" → `e2e-engineer`
 
 **Cost:** one round trip. The baseline you should always compare orchestrated patterns against.
 
@@ -188,7 +190,8 @@ Before defining a custom agent, check whether a built-in covers the role:
 
 Hidden `compaction`, `title`, and `summary` agents perform maintenance and cannot
 be selected directly. Don't redefine built-ins; layer your specialist personas
-(`code-reviewer`, `security-auditor`, `test-engineer`) on top of them.
+(`spec-writer`, `planner`, `tdd-engineer`, `e2e-engineer`, `build-orch`,
+`code-reviewer`, `security-auditor`, `test-engineer`) on top of them.
 
 ### Agent configuration fields
 

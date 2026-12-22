@@ -41,6 +41,7 @@ Core skills are enabled by default:
 - Planning / task breakdown → `planning-and-task-breakdown`
 - Implementing changes → `incremental-implementation`
 - Tests / bugs / regressions → `test-driven-development`, `debugging-and-error-recovery`
+- Integration / e2e verification → `/test-e2e` after TDD (real services with rollback or mocks, confirmed with the user)
 - Code review → `code-review-and-quality`
 - Commits / branching → `git-workflow-and-versioning`
 - Skill discovery / workflow selection → `using-agent-skills`
